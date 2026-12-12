@@ -13,6 +13,8 @@ type helloMsg struct {
 	V         int    `json:"v"`
 	Anon      bool   `json:"anon"`
 	Programme string `json:"programme"`
+	// Station is empty from clients older than stations: the first station.
+	Station string `json:"station"`
 }
 
 type pingMsg struct {

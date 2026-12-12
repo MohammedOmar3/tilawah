@@ -342,3 +342,79 @@ func TestMalformedMessagesIgnored(t *testing.T) {
 		t.Fatalf("got %v", p)
 	}
 }
+
+func twoStations(h *Handler) {
+	h.Cfg.Stations = []config.Station{{ID: "alafasy", Version: "v1"}, {ID: "shuraim", Version: "v2"}}
+}
+
+func helloOn(station, programme string) map[string]any {
+	m := hello(false, programme)
+	m["station"] = station
+	return m
+}
+
+// expectOnlyPong checks that the next message after a ping is its pong, so
+// nothing (such as a programme message) was sent before it.
+func expectOnlyPong(t *testing.T, c *websocket.Conn) {
+	t.Helper()
+	send(t, c, map[string]any{"t": "ping", "id": 9, "c": 1})
+	if p := recv(t, c); p["t"] != "pong" {
+		t.Fatalf("expected pong, got %v", p)
+	}
+}
+
+func TestWelcomeCarriesTheStationsVersion(t *testing.T) {
+	f := newFixture(t, twoStations)
+	c := f.dial(t)
+	send(t, c, helloOn("shuraim", "v2"))
+	if w := recv(t, c); w["t"] != "welcome" || w["programme"] != "v2" {
+		t.Fatalf("welcome = %v", w)
+	}
+	expectOnlyPong(t, c)
+}
+
+func TestProgrammeMismatchIsPerStation(t *testing.T) {
+	f := newFixture(t, twoStations)
+	c := f.dial(t)
+	send(t, c, helloOn("shuraim", "v1")) // alafasy's version, not shuraim's
+	recv(t, c)
+	if p := recv(t, c); p["t"] != "programme" || p["version"] != "v2" {
+		t.Fatalf("second = %v", p)
+	}
+}
+
+func TestHelloWithoutStationJoinsTheFirst(t *testing.T) {
+	f := newFixture(t, twoStations)
+	c := f.dial(t)
+	send(t, c, hello(false, "v1"))
+	if w := recv(t, c); w["programme"] != "v1" {
+		t.Fatalf("welcome = %v", w)
+	}
+	send(t, c, map[string]any{"t": "state", "playing": true})
+	send(t, c, map[string]any{"t": "ping", "id": 2, "c": 1})
+	if p := recv(t, c); p["t"] != "pong" { // nothing else came first
+		t.Fatalf("after welcome = %v", p)
+	}
+	if got := f.reg.Snapshot().Stations; got["alafasy"] != 1 {
+		t.Fatalf("stations = %v", got)
+	}
+}
+
+func TestUnknownStationIsCountedButNeverReloaded(t *testing.T) {
+	f := newFixture(t, twoStations)
+	c := f.dial(t)
+	send(t, c, helloOn("newcomer", "n1"))
+	// The server does not run it yet (STATIONS not updated): no reload loop.
+	if w := recv(t, c); w["t"] != "welcome" || w["programme"] != "n1" {
+		t.Fatalf("welcome = %v", w)
+	}
+	send(t, c, map[string]any{"t": "state", "playing": true})
+	send(t, c, map[string]any{"t": "ping", "id": 2, "c": 1})
+	if p := recv(t, c); p["t"] != "pong" { // nothing else came first
+		t.Fatalf("after welcome = %v", p)
+	}
+	s := f.reg.Snapshot()
+	if s.Listeners != 1 || s.Stations[""] != 1 {
+		t.Fatalf("snapshot = %+v", s)
+	}
+}

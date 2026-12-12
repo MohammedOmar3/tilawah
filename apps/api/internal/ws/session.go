@@ -11,6 +11,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MohammedOmar3/tilawah/apps/api/internal/config"
 	"github.com/MohammedOmar3/tilawah/apps/api/internal/geo"
 	"github.com/MohammedOmar3/tilawah/apps/api/internal/telemetry"
 )
@@ -142,16 +143,24 @@ func (s *session) hello(ctx context.Context, now time.Time, m helloMsg) error {
 		}
 	}
 	s.header = nil
-	id := s.h.Registry.Join(cell, m.Anon)
+
+	// A station the server does not run (STATIONS not yet updated for it) still
+	// counts in the total, and its programme is taken as current so the client
+	// never reloads in a loop.
+	station, known := s.h.Cfg.Station(m.Station)
+	if !known {
+		station = config.Station{Version: m.Programme}
+	}
+	id := s.h.Registry.Join(cell, m.Anon, station.ID)
 
 	s.regID = id
 	s.joined.Store(true)
 
-	if err := s.send(ctx, welcomeMsg{T: "welcome", V: ProtocolVersion, Programme: s.h.Cfg.ProgrammeVersion, S: millis(now)}); err != nil {
+	if err := s.send(ctx, welcomeMsg{T: "welcome", V: ProtocolVersion, Programme: station.Version, S: millis(now)}); err != nil {
 		return err
 	}
-	if m.Programme != s.h.Cfg.ProgrammeVersion {
-		return s.send(ctx, programmeMsg{T: "programme", Version: s.h.Cfg.ProgrammeVersion})
+	if m.Programme != station.Version {
+		return s.send(ctx, programmeMsg{T: "programme", Version: station.Version})
 	}
 	return nil
 }

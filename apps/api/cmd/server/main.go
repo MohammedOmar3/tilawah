@@ -54,7 +54,7 @@ func run() error {
 	})
 	registry := presence.New(cfg.KMin, centroids)
 	totals, saveTotals := loadTotals(cfg.StatsFile, clk, log)
-	publisher := presence.NewPublisher(registry, clk, totals)
+	publisher := presence.NewPublisher(registry, clk, totals, cfg.StationIDs())
 	recorder := telemetry.NewRecorder(clk)
 	limiter := limits.New(cfg.MaxConns, cfg.MaxConnsPerIP, clk)
 	hub := ws.NewHub()
@@ -106,7 +106,7 @@ func run() error {
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- srv.ListenAndServe() }()
-	log.Info("listening", "port", cfg.Port, "programme", cfg.ProgrammeVersion,
+	log.Info("listening", "port", cfg.Port, "stations", fmt.Sprint(cfg.Stations),
 		"snapshotInterval", cfg.SnapshotInterval.String(), "gridDeg", cfg.GridDeg, "kMin", cfg.KMin)
 
 	select {

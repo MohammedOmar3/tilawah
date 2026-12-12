@@ -27,7 +27,7 @@ func newRouter(t *testing.T, env map[string]string) (http.Handler, *presence.Pub
 	}
 	clk := clock.NewFake(time.Date(2026, 9, 27, 16, 0, 0, 0, time.UTC))
 	reg := presence.New(cfg.KMin, presence.CentroidFunc(geo.Centroid))
-	pub := presence.NewPublisher(reg, clk, listenstats.New(clk.Now()))
+	pub := presence.NewPublisher(reg, clk, listenstats.New(clk.Now()), cfg.StationIDs())
 	h := NewRouter(Deps{
 		Cfg:       cfg,
 		Registry:  reg,

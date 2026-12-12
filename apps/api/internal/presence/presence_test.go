@@ -27,7 +27,7 @@ func assertEq[T any](t *testing.T, got, want T) {
 func joinPlaying(r *Registry, cell *geo.Cell, anon bool, n int) []uint64 {
 	ids := make([]uint64, n)
 	for i := range ids {
-		ids[i] = r.Join(cell, anon)
+		ids[i] = r.Join(cell, anon, "a")
 		r.SetPlaying(ids[i], true)
 	}
 	return ids
@@ -40,7 +40,7 @@ func TestSnapshotCountsAndThreshold(t *testing.T) {
 	iceland := &geo.Cell{Country: "IS", Lat: 64.5, Lng: -21.5}
 	joinPlaying(r, iceland, false, 2)
 	joinPlaying(r, nil, true, 1)
-	_ = r.Join(dubai, false) // connected, not playing
+	_ = r.Join(dubai, false, "a") // connected, not playing
 
 	s := r.Snapshot()
 	assertEq(t, s.Listeners, 9)
@@ -106,8 +106,8 @@ func TestJoinsAreDeltasOfShownCells(t *testing.T) {
 func TestLeaveAndNotPlaying(t *testing.T) {
 	r := New(1, fakeCentroids{})
 	cell := &geo.Cell{Country: "AE", Lat: 25.5, Lng: 55.5}
-	a := r.Join(cell, false)
-	b := r.Join(cell, false)
+	a := r.Join(cell, false, "a")
+	b := r.Join(cell, false, "a")
 	r.SetPlaying(a, true)
 	r.SetPlaying(b, true)
 	assertEq(t, r.Snapshot().Listeners, 2)
@@ -192,7 +192,7 @@ func TestConcurrentUse(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			id := r.Join(cell, false)
+			id := r.Join(cell, false, "a")
 			r.SetPlaying(id, true)
 			_ = r.Snapshot()
 			r.Leave(id)
@@ -200,4 +200,18 @@ func TestConcurrentUse(t *testing.T) {
 	}
 	wg.Wait()
 	assertEq(t, r.Connections(), 0)
+}
+
+func TestSnapshotCountsPlayingListenersPerStation(t *testing.T) {
+	r := New(5, fakeCentroids{})
+	dubai := &geo.Cell{Country: "AE", Lat: 25.5, Lng: 55.5}
+	for i := 0; i < 3; i++ {
+		r.SetPlaying(r.Join(dubai, false, "alafasy"), true)
+	}
+	r.SetPlaying(r.Join(nil, true, "shuraim"), true)
+	_ = r.Join(nil, false, "shuraim")          // connected, not playing
+	r.SetPlaying(r.Join(nil, false, ""), true) // a station the server does not run
+	s := r.Snapshot()
+	assertEq(t, s.Listeners, 5)
+	assertEq(t, s.Stations, map[string]int{"alafasy": 3, "shuraim": 1, "": 1})
 }

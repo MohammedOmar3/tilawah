@@ -6,7 +6,8 @@ import text from "../fixtures/text.sample.json";
 import translation from "../fixtures/translation.sample.json";
 import presence from "../fixtures/presence.example.json";
 import ws from "../fixtures/ws-messages.json";
-import { ClientMessage, Presence, Programme, ServerMessage, Surah, SurahText, SurahTranslation, Timings } from "../src";
+import stations from "../fixtures/stations.example.json";
+import { ClientMessage, Presence, Programme, ServerMessage, Surah, SurahText, SurahTranslation, Stations, Timings } from "../src";
 
 describe("schemas accept fixtures", () => {
   it("programme", () => expect(Programme.parse(programme)).toBeTruthy());
@@ -15,6 +16,7 @@ describe("schemas accept fixtures", () => {
   it("text", () => expect(SurahText.parse(text)).toBeTruthy());
   it("translation", () => expect(SurahTranslation.parse(translation)).toBeTruthy());
   it("presence", () => expect(Presence.parse(presence)).toBeTruthy());
+  it("stations", () => expect(Stations.parse(stations)).toBeTruthy());
   it("presence from an API without totals", () => {
     const { totals: _, ...older } = presence;
     expect(Presence.parse(older).totals).toBeUndefined();
@@ -24,6 +26,14 @@ describe("schemas accept fixtures", () => {
 });
 
 describe("schemas reject bad input", () => {
+  it("stations whose default is not listed", () =>
+    expect(Stations.safeParse({ ...stations, default: "nobody" }).success).toBe(false));
+  it("stations with a repeated id", () =>
+    expect(Stations.safeParse({ ...stations, stations: [stations.stations[0], stations.stations[0]] }).success).toBe(false));
+  it("a station programme outside /data", () =>
+    expect(
+      Stations.safeParse({ ...stations, stations: [{ ...stations.stations[0], programme: "https://x.test/p.json" }] }).success,
+    ).toBe(false));
   it("a translation id without a language code", () =>
     expect(SurahTranslation.safeParse({ ...translation, id: "pickthall" }).success).toBe(false));
   it("invalid client messages", () =>

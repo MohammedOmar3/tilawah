@@ -64,8 +64,39 @@ export const Programme = z.object({
   tracks: z.array(Track).min(1),
 });
 
+/** A station id: lowercase letters, digits and hyphens ("alafasy"). */
+export const StationId = z.string().regex(/^[a-z0-9][a-z0-9-]{0,31}$/);
+
+/** One station: a reciter and the programme they recite around the clock. */
+export const Station = z.object({
+  id: StationId,
+  /** Full name, shown on the station card ("Mishary Rashid Alafasy"). */
+  name: z.string().min(1),
+  /** Short name for tight spaces, like the dock on a phone ("Alafasy"). */
+  short: z.string().min(1),
+  nameArabic: z.string().min(1),
+  /** Root-relative URL of the station's programme.json. */
+  programme: z.string().regex(/^\/data\/[a-z0-9./-]+\.json$/),
+});
+
+/** stations.json: every station, in the order they are offered, and the one new listeners start on. */
+export const Stations = z
+  .object({ default: StationId, stations: z.array(Station).min(1).max(12) })
+  .superRefine((s, ctx) => {
+    const ids = s.stations.map((x) => x.id);
+    if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", message: "station ids must be unique" });
+    if (!ids.includes(s.default)) ctx.addIssue({ code: "custom", message: `default ${s.default} is not a station` });
+  });
+
 export const ClientMessage = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("hello"), v: z.literal(1), anon: z.boolean(), programme: z.string() }),
+  z.object({
+    t: z.literal("hello"),
+    v: z.literal(1),
+    anon: z.boolean(),
+    programme: z.string(),
+    /** Optional so older clients still connect: they count towards the first station. */
+    station: StationId.optional(),
+  }),
   z.object({ t: z.literal("ping"), id: z.number().int(), c: z.number() }),
   z.object({ t: z.literal("state"), playing: z.boolean() }),
   z.object({ t: z.literal("hb") }),
@@ -102,6 +133,8 @@ export const Presence = z.object({
   joins: z.array(Cell),
   /** Optional so a web build can read an API that predates it. */
   totals: PresenceTotals.optional(),
+  /** Listeners per station (they add up to at most `listeners`). Optional like `totals`. */
+  stations: z.array(z.object({ id: StationId, listeners: z.number().int().min(0) })).optional(),
 });
 
 export type Surah = z.infer<typeof Surah>;
@@ -114,5 +147,7 @@ export type Programme = z.infer<typeof Programme>;
 export type ClientMessage = z.infer<typeof ClientMessage>;
 export type ServerMessage = z.infer<typeof ServerMessage>;
 export type Presence = z.infer<typeof Presence>;
+export type Station = z.infer<typeof Station>;
+export type Stations = z.infer<typeof Stations>;
 export type PresenceCell = z.infer<typeof Cell>;
 export type PresenceTotals = z.infer<typeof PresenceTotals>;

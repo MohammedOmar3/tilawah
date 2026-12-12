@@ -18,15 +18,22 @@ How to deploy, check and fix Tilawah in production. The architecture is in the s
 
 - **Railway:** service → Deployments → pick the last good deployment → ⋯ → **Redeploy**. Then revert the bad commit on `main` so the next merge doesn't bring it back.
 - **Pages:** Workers & Pages → `tilawah` → Deployments → last good deployment → ⋯ → **Rollback to this deployment**. Revert the commit afterwards.
-- **Programme:** ship the previous `programme.json` under a new `version` (never reuse a version string) and set `PROGRAMME_VERSION` to it.
+- **Programme:** ship the station's previous programme under a new `version` (never reuse a version string) and put it in that station's entry in `STATIONS`.
 
-## Changing the programme
+## Changing a station's programme
 
-1. Build the new programme and timings with `tools/media` (steps in `tools/media/README.md`; set `NODE_USE_ENV_PROXY=1` behind a proxy); never edit `programme.json` or the Quran text by hand.
+1. Build the new programme and timings with `tools/media` (steps in `tools/media/README.md`; set `NODE_USE_ENV_PROXY=1` behind a proxy); never edit a programme file or the Quran text by hand. `build-programme` writes to the path `stations.json` lists for the station.
 2. Bump `version` (`YYYY-MM-DD.N`).
-3. Open a PR; on merge, `deploy-web` publishes the new `/data/programme.json` (browser cache: 60 s).
-4. Set `PROGRAMME_VERSION=<version>` on Railway (this redeploys the API). Clients whose `hello` carries an older version get a `programme` message after `welcome` and reload the programme.
-5. Check `/lab/audio` at a few points (plan 08, Task 5).
+3. Open a PR; on merge, `deploy-web` publishes the new programme file (browser cache: 60 s).
+4. Update that station's version in `STATIONS` on Railway (this redeploys the API). Clients on that station whose `hello` carries an older version get a `programme` message after `welcome` and reload it.
+5. Check `/lab/audio?station=<id>` at a few points (plan 08, Task 5).
+
+## Adding a station
+
+1. Add the station to `apps/web/public/data/stations.json` (id = the reciter id, English, short and Arabic names, `programme: /data/programmes/<id>.json`).
+2. `tools/media`: `fetch` → `encode` → `upload <id> v1` → `build-programme <id> https://tilawah-media.mxmd.dev v1 <launch day>`. The launch day is the epoch: the station starts at Al-Fatihah at 00:00 UTC that day. Check a `206` from `curl -sI -H "Range: bytes=0-1" https://tilawah-media.mxmd.dev/<id>/v1/001.m4a`.
+3. `pnpm data:validate`, open a PR.
+4. Before or right after merging, add `<id>=<version>` to `STATIONS` on Railway. Until then the new station plays and counts in the total, but shows no listener count of its own.
 
 ## Health checks
 

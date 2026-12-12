@@ -22,6 +22,7 @@ Legend: **MVP** = ships in the first release · **Later** = designed for, not bu
 | A12 | Lock-screen metadata (Media Session) | MVP | 05 | `navigator.mediaSession.metadata.title` equals the surah name |
 | A13 | Scheduled sessions (programme overrides with `effectiveAt`) | Later | – | – |
 | A14 | Personal mode | Later | – | – |
+| A15 | Stations: one reciter each, on independent clocks; choose before joining by swiping station cards (arrows on desktop), switch while listening by swiping the ayah or the dock, ← →, or the list behind the reciter's name; the audio fades out and in (a cut on iOS, which ignores `volume`); `?station=` links; last choice remembered on the device | Phase 3 | – | `e2e/stations.spec.ts`; per-station counts in `presence.json` |
 
 ## B. Presence and counts
 
@@ -72,7 +73,7 @@ Legend: **MVP** = ships in the first release · **Later** = designed for, not bu
 | E5 | Production programme from real recitations | MVP (at end) | 08 | 114 tracks, durations measured from files, uploaded to R2 |
 | E6 | Quranic font, RTL, ayah-end markers | MVP | 05 | Visual check by a knowledgeable reviewer (M-E8) |
 | E7 | One translation (optional slot) | Later (slot in MVP) | 05 | Hidden when `NEXT_PUBLIC_TRANSLATION_ID` is empty |
-| E8 | Surah browser, reciter selection | Later | – | – |
+| E8 | Surah browser | Later | – | – |
 
 ## F. Accessibility
 

@@ -1,0 +1,19 @@
+{
+  "default": "dev",
+  "stations": [
+    {
+      "id": "dev",
+      "name": "Development tone",
+      "short": "Dev tone",
+      "nameArabic": "نغمة التطوير",
+      "programme": "/data/programme.dev.json"
+    },
+    {
+      "id": "dev-2",
+      "name": "Development tone (second station)",
+      "short": "Dev tone 2",
+      "nameArabic": "نغمة التطوير ٢",
+      "programme": "/data/programme.dev-2.json"
+    }
+  ]
+}

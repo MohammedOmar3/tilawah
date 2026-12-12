@@ -1,7 +1,9 @@
-// Converts timings, writes apps/web/public/data/timings/<reciterId>/ and programme.json.
+// Converts timings, writes apps/web/public/data/timings/<reciterId>/ and the station's programme
+// (the `programme` path that stations.json lists for the station whose id is <reciterId>).
 // Usage: pnpm --filter media build-programme <reciterId> <mediaBase> <keyVersion> <launch YYYY-MM-DD> [offsetMs]
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { Stations } from "@tilawah/contracts";
 import { buildProgramme, clampTimings } from "./programme";
 import { convertQuranComTimings, type QuranComRecitation } from "./timings";
 import { inputDir, outputDir, pad3, webDataDir } from "./paths";
@@ -14,6 +16,12 @@ if (!reciterId || !mediaBase || !keyVersion || !launch || !/^\d{4}-\d{2}-\d{2}$/
 const offsetMs = offset ? Number(offset) : 0;
 const readJson = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
+const stations = Stations.parse(readJson(path.join(webDataDir, "stations.json")));
+const station = stations.stations.find((s) => s.id === reciterId);
+if (!station) {
+  console.error(`add a station with id "${reciterId}" to apps/web/public/data/stations.json first`);
+  process.exit(2);
+}
 const reciter = readJson(path.join(inputDir(reciterId), "reciter.json")) as { id: string; name: string; riwayah: string };
 const durations = readJson(path.join(outputDir(reciterId), "durations.json")) as Record<string, number>;
 
@@ -37,6 +45,8 @@ const programme = buildProgramme({
   epoch: `${launch}T00:00:00Z`,
   version: `${launch}.1`,
 });
-writeFileSync(path.join(webDataDir, "programme.json"), JSON.stringify(programme, null, 2) + "\n");
+const programmeFile = path.join(webDataDir, station.programme.replace(/^\/data\//, ""));
+mkdirSync(path.dirname(programmeFile), { recursive: true });
+writeFileSync(programmeFile, JSON.stringify(programme, null, 2) + "\n");
 const totalMs = programme.tracks.reduce((a, t) => a + t.durationMs, 0);
-console.log(`programme ${programme.version}: 114 tracks, khatm ${(totalMs / 3_600_000).toFixed(2)} h`);
+console.log(`${station.programme} ${programme.version}: 114 tracks, khatm ${(totalMs / 3_600_000).toFixed(2)} h`);

@@ -18,9 +18,20 @@ export interface Settings {
   translation: boolean;
   /** Announce each new ayah to screen readers (spec §5.5). */
   announce: boolean;
+  /** The station last chosen on this device; empty = the default. */
+  station: string;
+  /** The "swipe to change reciter" hint has been shown. */
+  swipeHintSeen: boolean;
 }
 
-export const defaultSettings: Settings = { theme: "auto", textScale: 1, translation: true, announce: false };
+export const defaultSettings: Settings = {
+  theme: "auto",
+  textScale: 1,
+  translation: true,
+  announce: false,
+  station: "",
+  swipeHintSeen: false,
+};
 
 // Each field falls back on its own, so one bad value never resets the rest.
 const Stored = z.object({
@@ -28,6 +39,8 @@ const Stored = z.object({
   textScale: z.number().catch(defaultSettings.textScale),
   translation: z.boolean().catch(defaultSettings.translation),
   announce: z.boolean().catch(defaultSettings.announce),
+  station: z.string().max(32).catch(defaultSettings.station),
+  swipeHintSeen: z.boolean().catch(defaultSettings.swipeHintSeen),
 });
 
 export function clampTextScale(scale: number): number {
@@ -82,7 +95,14 @@ export function createSettingsStore() {
 }
 
 function pick(s: Settings): Settings {
-  return { theme: s.theme, textScale: s.textScale, translation: s.translation, announce: s.announce };
+  return {
+    theme: s.theme,
+    textScale: s.textScale,
+    translation: s.translation,
+    announce: s.announce,
+    station: s.station,
+    swipeHintSeen: s.swipeHintSeen,
+  };
 }
 
 export type SettingsStoreApi = ReturnType<typeof createSettingsStore>;

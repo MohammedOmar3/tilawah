@@ -15,6 +15,11 @@ export interface ReadingBlockProps {
   /** The listener's text size (Settings). */
   textScale: number;
   ref?: Ref<HTMLElement>;
+  /** Swipes on the block switch station: it takes pointer events and follows the finger by `dragX`. */
+  swipeable?: boolean;
+  dragX?: number;
+  /** Leaving for another station, towards that side; null when settled. */
+  leaving?: "left" | "right" | null;
 }
 
 /** Re-renders on viewport resizes, so the block refits. */
@@ -47,7 +52,17 @@ function useFontsReady(): boolean {
  * It shrinks its type until it fits in its share of the screen, so the globe
  * always keeps room below it.
  */
-export default function ReadingBlock({ surah, ayah, ayahs, translation, textScale, ref }: ReadingBlockProps) {
+export default function ReadingBlock({
+  surah,
+  ayah,
+  ayahs,
+  translation,
+  textScale,
+  ref,
+  swipeable = false,
+  dragX = 0,
+  leaving = null,
+}: ReadingBlockProps) {
   const inner = useRef<HTMLDivElement>(null);
   const viewport = useViewportSize();
   const fontsReady = useFontsReady();
@@ -66,9 +81,32 @@ export default function ReadingBlock({ surah, ayah, ayahs, translation, textScal
     <section
       ref={ref}
       aria-label="Current ayah"
-      className="pointer-events-none fixed top-[calc(env(safe-area-inset-top,0px)+58px)] left-1/2 z-[3] w-[min(100%-32px,760px)] -translate-x-1/2 text-center"
+      data-testid="reading"
+      className={`fixed top-[calc(env(safe-area-inset-top,0px)+58px)] left-1/2 z-[3] w-[min(100%-32px,760px)] -translate-x-1/2 text-center ${
+        swipeable
+          ? "pointer-events-auto cursor-grab touch-pan-y select-none active:cursor-grabbing"
+          : "pointer-events-none"
+      }`}
     >
-      <div ref={inner} className="flex flex-col items-center gap-[calc(8px*var(--fit,1))] pt-[calc(12px*var(--fit,1))]">
+      <div
+        ref={inner}
+        className={`flex flex-col items-center gap-[calc(8px*var(--fit,1))] pt-[calc(12px*var(--fit,1))] ${
+          dragX ? "" : "transition-[opacity,transform] duration-[400ms] ease-out"
+        }`}
+        style={
+          leaving
+            ? {
+                opacity: 0,
+                transform: `translateX(${leaving === "left" ? -28 : 28}px)`,
+              }
+            : dragX
+              ? {
+                  opacity: 1 - Math.min(0.7, Math.abs(dragX) / 260),
+                  transform: `translateX(${dragX * 0.5}px)`,
+                }
+              : undefined
+        }
+      >
         {surah && (
           <div className="flex flex-wrap items-baseline justify-center gap-x-2.5">
             <span

@@ -41,6 +41,8 @@ export interface ListeningSessionOptions {
   programme: Programme;
   wsUrl: string;
   anon: boolean;
+  /** The station being listened to; sent in hello so the server counts it there. */
+  station?: string;
   /** Fetch and validate a timings file; defaults to fetch + Zod. */
   loadTimings?: (url: string) => Promise<Timings>;
   rateMax?: number;
@@ -161,6 +163,7 @@ export function createListeningSession(options: ListeningSessionOptions): Listen
   const socket = new SyncSocket({
     url: options.wsUrl,
     anon: options.anon,
+    station: options.station,
     programmeVersion: programme.version,
     clockSync,
     deps,

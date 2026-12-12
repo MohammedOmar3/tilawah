@@ -1,4 +1,4 @@
-import { Programme, Surahs, SurahText, SurahTranslation, Timings } from "@tilawah/contracts";
+import { Programme, Stations, Surahs, SurahText, SurahTranslation, Timings } from "@tilawah/contracts";
 import type { z } from "zod";
 
 type Fetch = (url: string) => Promise<Response>;
@@ -29,6 +29,7 @@ async function fetchJson<T extends z.ZodType>(fetchFn: Fetch, url: string, schem
 
 export interface Loaders {
   loadProgramme(url: string): Promise<Programme>;
+  loadStations(url: string): Promise<Stations>;
   loadSurahs(): Promise<Surahs>;
   loadSurahText(surah: number): Promise<SurahText>;
   loadTranslation(id: string, surah: number): Promise<SurahTranslation>;
@@ -50,6 +51,7 @@ export function createLoaders(fetchFn: Fetch = (url) => globalThis.fetch(url)): 
   };
   return {
     loadProgramme: (url) => fetchJson(fetchFn, url, Programme),
+    loadStations: (url) => fetchJson(fetchFn, url, Stations),
     loadSurahs: () => fetchJson(fetchFn, "/data/surahs.json", Surahs),
     loadSurahText: (surah) => {
       const url = surahTextUrl(surah);
@@ -64,4 +66,4 @@ export function createLoaders(fetchFn: Fetch = (url) => globalThis.fetch(url)): 
 }
 
 const defaultLoaders = createLoaders();
-export const { loadProgramme, loadSurahs, loadSurahText, loadTranslation, loadTimings } = defaultLoaders;
+export const { loadProgramme, loadStations, loadSurahs, loadSurahText, loadTranslation, loadTimings } = defaultLoaders;

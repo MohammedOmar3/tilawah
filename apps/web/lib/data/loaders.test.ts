@@ -17,6 +17,10 @@ const surahs = Array.from({ length: 114 }, (_, i) => ({
 }));
 const text = { surah: 18, source: "tanzil-uthmani-hafs", ayahs: [{ n: 1, text: "ٱلْحَمْدُ" }] };
 const translation = { surah: 18, id: "en.pickthall", name: "Pickthall", language: "en", source: "tanzil", ayahs: [{ n: 1, text: "Praise be to Allah" }] };
+const stations = {
+  default: "dev",
+  stations: [{ id: "dev", name: "Development tone", short: "Dev", nameArabic: "تجربة", programme: "/data/programme.dev.json" }],
+};
 const timings = { surah: 1, reciter: "dev-tone", segments: [{ ayah: 0, startMs: 0, endMs: 1000 }] };
 
 function respond(routes: Record<string, unknown>) {
@@ -34,6 +38,7 @@ describe("loaders", () => {
     fetchFn = respond({
       "/data/programme.dev.json": programme,
       "/data/surahs.json": surahs,
+      "/data/stations.json": stations,
       "/data/text/018.json": text,
       "/data/text/001.json": { ...text, surah: 1 },
       "/data/timings/dev-tone/001.json": timings,
@@ -47,6 +52,10 @@ describe("loaders", () => {
   it("loads and validates the programme", async () => {
     await expect(loaders.loadProgramme("/data/programme.dev.json")).resolves.toEqual(programme);
     expect(fetchFn).toHaveBeenCalledWith("/data/programme.dev.json");
+  });
+
+  it("loads and validates the stations", async () => {
+    await expect(loaders.loadStations("/data/stations.json")).resolves.toEqual(stations);
   });
 
   it("loads the surah list", async () => {

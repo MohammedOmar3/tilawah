@@ -24,6 +24,17 @@ describe("readSettings", () => {
     expect(readSettings(null)).toEqual(defaultSettings);
   });
 
+  it("remembers the station chosen on this device", () => {
+    const s = memoryStorage({
+      [SETTINGS_KEY]: JSON.stringify({ station: "shuraim", theme: "night" }),
+    });
+    expect(readSettings(s)).toEqual({
+      ...defaultSettings,
+      theme: "night",
+      station: "shuraim",
+    });
+  });
+
   it("keeps the MVP's saved announce choice", () => {
     const s = memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ announce: true }) });
     expect(readSettings(s)).toEqual({ ...defaultSettings, announce: true });

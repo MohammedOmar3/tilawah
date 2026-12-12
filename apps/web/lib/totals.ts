@@ -21,6 +21,22 @@ export function recitedTotals(c: CompiledProgramme, nowMs: number): RecitedTotal
   };
 }
 
+/** Every station's recited figures added together, from the earliest station's start. */
+export function combinedRecited(
+  programmes: readonly CompiledProgramme[],
+  nowMs: number,
+): { recited: RecitedTotals; sinceMs: number } {
+  const recited = { recitedMs: 0, surahs: 0, khatms: 0 };
+  for (const c of programmes) {
+    const r = recitedTotals(c, nowMs);
+    recited.recitedMs += r.recitedMs;
+    recited.surahs += r.surahs;
+    recited.khatms += r.khatms;
+  }
+  const sinceMs = programmes.length ? Math.min(...programmes.map((c) => c.epochMs)) : nowMs;
+  return { recited, sinceMs };
+}
+
 /** "45 minutes" under two hours, then "2 hours", "4,210 hours". */
 export function formatMinutes(minutes: number): string {
   const m = Math.max(0, Math.floor(minutes));

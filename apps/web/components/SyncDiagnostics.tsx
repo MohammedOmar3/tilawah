@@ -3,10 +3,11 @@
 import { compileProgramme, type Programme, type Surah } from "@tilawah/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getConfig } from "@/lib/config";
-import { loadProgramme, loadSurahs } from "@/lib/data/loaders";
+import { loadProgramme, loadStations, loadSurahs } from "@/lib/data/loaders";
+import { linkedStation, pickStation } from "@/lib/stations";
 import { formatDuration } from "@/lib/format";
 import { useListeningStore } from "@/lib/sync";
-import { useListening } from "@/lib/use-listening";
+import { useListening, type StationRef } from "@/lib/use-listening";
 
 const REFRESH_MS = 250;
 const MAX_EVENTS = 20;
@@ -16,7 +17,8 @@ interface LogEntry {
   text: string;
 }
 
-const ms = (v: number | null | undefined, digits = 1) => (v === null || v === undefined ? "—" : `${v.toFixed(digits)} ms`);
+const ms = (v: number | null | undefined, digits = 1) =>
+  v === null || v === undefined ? "—" : `${v.toFixed(digits)} ms`;
 
 function timeOfDay(): string {
   const d = new Date();
@@ -35,6 +37,7 @@ export default function SyncDiagnostics() {
   const detach = useRef<Array<() => void>>([]);
 
   const state = useListeningStore();
+  const [station, setStation] = useState<StationRef | null>(null);
   const listening = useListening({ surahs, onProgrammeReloaded: setProgramme });
   const compiled = useMemo(() => (programme ? compileProgramme(programme) : null), [programme]);
 
@@ -47,8 +50,13 @@ export default function SyncDiagnostics() {
     const listeners = detach.current;
     const boot = async () => {
       const config = getConfig();
-      const [p, s] = await Promise.all([loadProgramme(config.programmeUrl), loadSurahs()]);
+      // The station in the link (/lab/audio?station=shuraim), else the default one.
+      const stations = await loadStations(config.stationsUrl);
+      const id = pickStation(stations, linkedStation(window.location.search), null);
+      const ref = { id, programmeUrl: stations.stations.find((x) => x.id === id)!.programme };
+      const [p, s] = await Promise.all([loadProgramme(ref.programmeUrl), loadSurahs()]);
       if (!live) return;
+      setStation(ref);
       setProgramme(p);
       setSurahs(s);
     };
@@ -157,7 +165,7 @@ export default function SyncDiagnostics() {
             onClick={() => {
               if (!programme) return;
               if (state.status === "error") listening.leave();
-              listening.join(programme, false);
+              if (station) listening.join(programme, false, station);
               watchElements();
               log("join");
             }}

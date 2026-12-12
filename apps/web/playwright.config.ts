@@ -8,10 +8,12 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8080);
 const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
 const API_ORIGIN = `http://localhost:${API_PORT}`;
 
-// The API announces this version in `welcome`; matching the dev programme avoids a reload.
-const devProgramme = JSON.parse(readFileSync(join(__dirname, "public/data/programme.dev.json"), "utf8")) as {
-  version: string;
-};
+// The API announces each station's version in `welcome`; matching the dev programmes avoids a reload.
+const readJson = <T>(file: string) => JSON.parse(readFileSync(join(__dirname, "public/data", file), "utf8")) as T;
+const devStations = readJson<{ stations: { id: string; programme: string }[] }>("stations.dev.json").stations;
+const STATIONS = devStations
+  .map((s) => `${s.id}=${readJson<{ version: string }>(s.programme.replace(/^\/data\//, "")).version}`)
+  .join(",");
 
 export default defineConfig({
   testDir: "e2e",
@@ -32,7 +34,7 @@ export default defineConfig({
         ALLOWED_ORIGINS: WEB_ORIGIN,
         SNAPSHOT_INTERVAL: "1s",
         K_MIN: "1",
-        PROGRAMME_VERSION: devProgramme.version,
+        STATIONS,
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
@@ -44,7 +46,7 @@ export default defineConfig({
         PORT: String(WEB_PORT),
         NEXT_PUBLIC_API_URL: API_ORIGIN,
         NEXT_PUBLIC_WS_URL: `ws://localhost:${API_PORT}/v1/ws`,
-        NEXT_PUBLIC_PROGRAMME_URL: "/data/programme.dev.json",
+        NEXT_PUBLIC_STATIONS_URL: "/data/stations.dev.json",
         NEXT_PUBLIC_PRESENCE_POLL_MS: "1000",
         NEXT_PUBLIC_E2E: "1",
       },

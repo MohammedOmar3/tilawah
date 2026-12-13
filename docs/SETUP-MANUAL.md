@@ -85,7 +85,7 @@ Needs: the written permission from M-S5, the source recordings and verse timings
    ```
    ALLOWED_ORIGINS=https://tilawah.mxmd.dev
    ORIGIN_SECRET=<long random string>        # also used in M-E5
-   PROGRAMME_VERSION=<version from programme.json>
+   STATIONS=<id>=<version>,…               # one per station in stations.json, e.g. alafasy=2026-09-28.1,shuraim=2026-12-13.1
    STATS_TOKEN=<long random string>
    TRUST_CF_HEADERS=true
    ```

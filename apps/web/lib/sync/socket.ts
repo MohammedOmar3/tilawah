@@ -21,6 +21,8 @@ export interface SyncSocketOptions {
   url: string;
   anon: boolean;
   programmeVersion: string;
+  /** The station this socket listens on; sent in hello. */
+  station?: string;
   clockSync: ClockSync;
   deps: SyncSocketDeps;
   /** The server accepted `hello`; its programme version. */
@@ -77,7 +79,13 @@ export class SyncSocket {
     const ws = new deps.WebSocket(this.o.url);
     this.ws = ws;
     ws.onopen = () => {
-      this.send({ t: "hello", v: 1, anon: this.o.anon, programme: this.o.programmeVersion });
+      this.send({
+        t: "hello",
+        v: 1,
+        anon: this.o.anon,
+        programme: this.o.programmeVersion,
+        ...(this.o.station ? { station: this.o.station } : {}),
+      });
       if (this.playing !== null) this.send({ t: "state", playing: this.playing });
       this.heartbeat = deps.setInterval(() => this.send({ t: "hb" }), HEARTBEAT_EVERY_MS);
     };

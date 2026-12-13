@@ -10,7 +10,7 @@ const COUNT_TIMEOUT = 10_000;
 test("join starts synchronized listening and updates the count", async ({ page }) => {
   await openHome(page);
   await expect(page.getByTestId("surah-name")).not.toBeEmpty();
-  await expect(page.getByRole("status")).toContainText("Now reciting");
+  await expect(page.getByTestId("station-cards")).toBeVisible();
   await expect.poll(() => listenersShown(page), { timeout: COUNT_TIMEOUT }).toBe(0);
 
   await page.getByRole("button", { name: "Join the recitation" }).click();
@@ -21,6 +21,6 @@ test("join starts synchronized listening and updates the count", async ({ page }
   await expect.poll(() => listenersShown(page), { timeout: COUNT_TIMEOUT }).toBeGreaterThanOrEqual(1);
 
   await page.getByRole("button", { name: "Leave" }).click();
-  await expect(page.getByRole("status")).toContainText("Now reciting");
+  await expect(page.getByRole("button", { name: "Join the recitation" })).toBeVisible();
   await expect.poll(() => listenersShown(page), { timeout: COUNT_TIMEOUT }).toBe(0);
 });

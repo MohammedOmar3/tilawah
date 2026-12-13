@@ -1,4 +1,4 @@
-import { Programme, Surahs } from "@tilawah/contracts";
+import { Programme, Stations, Surahs } from "@tilawah/contracts";
 import type { Track } from "@tilawah/contracts";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -58,12 +58,28 @@ async function main(): Promise<void> {
   });
   const json = JSON.stringify(programme, null, 2) + "\n";
   await writeFile(path.join(webDataDir, "programme.dev.json"), json);
+  // A second dev station on the same audio, 20 s behind, so switching stations can be tried locally.
+  const second = Programme.parse({
+    ...programme,
+    version: "dev-2.1",
+    epoch: "2026-09-01T00:00:20Z",
+    reciter: { ...programme.reciter, name: "Development tone (second station)" },
+  });
+  await writeFile(path.join(webDataDir, "programme.dev-2.json"), JSON.stringify(second, null, 2) + "\n");
+  const stations = Stations.parse({
+    default: "dev",
+    stations: [
+      { id: "dev", name: "Development tone", short: "Dev tone", nameArabic: "نغمة التطوير", programme: "/data/programme.dev.json" },
+      { id: "dev-2", name: "Development tone (second station)", short: "Dev tone 2", nameArabic: "نغمة التطوير ٢", programme: "/data/programme.dev-2.json" },
+    ],
+  });
+  await writeFile(path.join(webDataDir, "stations.dev.json"), JSON.stringify(stations, null, 2) + "\n");
   // programme.json is the live programme; only overwrite it while it is still the dev one.
   const livePath = path.join(webDataDir, "programme.json");
   const live = existsSync(livePath) ? (JSON.parse(readFileSync(livePath, "utf8")) as { reciter?: { id?: string } }) : null;
   const replaceLive = live === null || live.reciter?.id === DEV_RECITER_ID;
   if (replaceLive) await writeFile(livePath, json);
-  const files = replaceLive ? "programme.dev.json, programme.json" : "programme.dev.json (kept the production programme.json)";
+  const files = `programme.dev.json, programme.dev-2.json, stations.dev.json${replaceLive ? ", programme.json" : " (kept the production programme.json)"}`;
   console.log(`wrote ${files}, ${tracks.length} timings and ${tracks.length} WAVs`);
 }
 

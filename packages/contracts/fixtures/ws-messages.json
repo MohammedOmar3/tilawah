@@ -7,6 +7,13 @@
       "programme": "dev"
     },
     {
+      "t": "hello",
+      "v": 1,
+      "anon": true,
+      "programme": "2026-12-13.1",
+      "station": "shuraim"
+    },
+    {
       "t": "ping",
       "id": 1,
       "c": 12345.5
@@ -39,6 +46,13 @@
     },
     {
       "t": "nope"
+    },
+    {
+      "t": "hello",
+      "v": 1,
+      "anon": false,
+      "programme": "dev",
+      "station": "Not A Station"
     }
   ],
   "serverValid": [

@@ -11,7 +11,7 @@ describe("readConfig", () => {
     expect(readConfig(base)).toEqual({
       apiUrl: "http://localhost:8080",
       wsUrl: "ws://localhost:8080/v1/ws",
-      programmeUrl: "/data/programme.json",
+      stationsUrl: "/data/stations.json",
       rateNudgeMax: 0.02,
       translationId: "en.pickthall",
       presencePollMs: 15000,
@@ -20,8 +20,12 @@ describe("readConfig", () => {
   });
 
   it("treats empty strings as unset", () => {
-    const c = readConfig({ ...base, NEXT_PUBLIC_PROGRAMME_URL: "", NEXT_PUBLIC_RATE_NUDGE_MAX: "" });
-    expect(c.programmeUrl).toBe("/data/programme.json");
+    const c = readConfig({
+      ...base,
+      NEXT_PUBLIC_STATIONS_URL: "",
+      NEXT_PUBLIC_RATE_NUDGE_MAX: "",
+    });
+    expect(c.stationsUrl).toBe("/data/stations.json");
     expect(c.rateNudgeMax).toBe(0.02);
   });
 
@@ -41,14 +45,14 @@ describe("readConfig", () => {
   it("reads every variable", () => {
     const c = readConfig({
       ...base,
-      NEXT_PUBLIC_PROGRAMME_URL: "/data/programme.dev.json",
+      NEXT_PUBLIC_STATIONS_URL: "/data/stations.dev.json",
       NEXT_PUBLIC_RATE_NUDGE_MAX: "0",
       NEXT_PUBLIC_TRANSLATION_ID: "en.sahih",
       NEXT_PUBLIC_PRESENCE_POLL_MS: "1000",
       NEXT_PUBLIC_E2E: "1",
     });
     expect(c).toMatchObject({
-      programmeUrl: "/data/programme.dev.json",
+      stationsUrl: "/data/stations.dev.json",
       rateNudgeMax: 0,
       translationId: "en.sahih",
       presencePollMs: 1000,

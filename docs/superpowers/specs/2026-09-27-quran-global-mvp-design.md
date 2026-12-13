@@ -34,7 +34,7 @@ The review left five decisions open. The plans use the review's recommended defa
 
 | # | Decision | Default used in the plans | Where it lives |
 |---|---|---|---|
-| D1 | What plays | A continuous khatm (surah 1 to 114, looping) with one reciter | `programme.json` |
+| D1 | What plays | Stations: each one a reciter reciting a continuous khatm (surah 1 to 114, looping) on its own clock. Stations are not in step with each other. Launched with Mishary Alafasy and Saud Al-Shuraim (Mohammed, 2026-12-12) | `stations.json`, one programme per station |
 | D2 | Which reciter, and rights | Unresolved. Development uses a generated test tone; production audio is ingested at the end (plan 08) once written permission exists | `programme.json`, plan 08 |
 | D3 | Translation | Phase 2: one English translation under the ayah, Pickthall (1930, public domain) from Tanzil. Listeners can switch it off; `NEXT_PUBLIC_TRANSLATION_ID` picks it (default `en.pickthall`, `off` = none) | web config, `translations/` |
 | D4 | Globe visibility default | Visible by default, with a prominent "Listen anonymously" toggle on the Join screen; k ≥ 5 threshold protects sparse areas | web UI, API `K_MIN` |
@@ -150,13 +150,28 @@ Generated from `data/sources/tanzil/<id>.txt`, verbatim, one entry per ayah, che
 ```
 `audio` may be absolute (`https://tilawah-media.mxmd.dev/...`) or root-relative. `durationMs` is the exact decoded duration of the audio file.
 
+### 4.4a `stations.json` (served at `/data/stations.json`)
+
+```json
+{ "default": "alafasy",
+  "stations": [
+    { "id": "alafasy", "name": "Mishary Rashid Alafasy", "short": "Alafasy",
+      "nameArabic": "مشاري راشد العفاسي", "programme": "/data/programme.json" },
+    { "id": "shuraim", "name": "Saud Al-Shuraim", "short": "Al-Shuraim",
+      "nameArabic": "سعود الشريم", "programme": "/data/programmes/shuraim.json" } ] }
+```
+- One entry per station, in the order they are offered (at most 12; the UI is designed for up to 6). `id` is lowercase letters, digits and hyphens, and equals the programme's `reciter.id` for real stations, so timings live under `timings/<id>/`.
+- `default` is where a new listener starts. A listener's choice is remembered on the device (in `tilawah.settings`), and `?station=<id>` links straight to a station; the default station's link is the plain address.
+- Each station's programme follows §4.4 and §3.1 independently, with its own `epoch` and `version`.
+- The globe, the listener count and all-time totals cover every station together. Per-station listener counts appear only in the station cards and the station list.
+
 ### 4.5 WebSocket protocol v1 (`/v1/ws`, JSON text frames, max 1 KB inbound)
 
 Client → server:
 
 | `t` | Fields | When |
 |---|---|---|
-| `hello` | `v: 1`, `anon: bool`, `programme: string` | First message, within 5 s of connect or the server closes the socket |
+| `hello` | `v: 1`, `anon: bool`, `programme: string`, `station?: string` | First message, within 5 s of connect or the server closes the socket. `station` is the station listened to; without it the server uses its first station. Switching station closes the socket and opens a new one |
 | `ping` | `id: int`, `c: number` (client ms) | Clock sync bursts |
 | `state` | `playing: bool` | When audio starts or stops playing |
 | `hb` | – | Every 45 s (keeps Cloudflare's 100 s idle timeout from closing the socket) |
@@ -166,9 +181,9 @@ Server → client:
 
 | `t` | Fields | When |
 |---|---|---|
-| `welcome` | `v: 1`, `programme: string`, `s: number` (server ms) | Reply to `hello` |
+| `welcome` | `v: 1`, `programme: string`, `s: number` (server ms) | Reply to `hello`; `programme` is the version of the hello's station |
 | `pong` | `id`, `c` (echoed), `s: number` (server ms at receipt) | Reply to `ping` |
-| `programme` | `version: string` | When the server's programme version differs from the client's (sent after `welcome`) |
+| `programme` | `version: string` | When the station's programme version on the server differs from the client's (sent after `welcome`). Never sent for a station the server does not run (it is counted in `listeners` only) |
 
 Server rules: no reply to `hb`, `state` or `stat`. Idle timeout 120 s without any inbound message. Unknown `t` is ignored. More than 20 messages in 10 s closes the socket (code 1008).
 
@@ -180,13 +195,15 @@ Server rules: no reply to `hb`, `state` or `stat`. Idle timeout 120 s without an
   "cells": [ { "lat": 25.5, "lng": 55.5, "n": 481 } ],
   "joins": [ { "lat": 25.5, "lng": 55.5, "n": 3 } ],
   "totals": { "since": "2026-10-10T12:00:00Z", "listeningMinutes": 251460,
-              "peakListeners": 1204, "peakAt": "2026-10-10T15:42:10Z", "countries": 41 } }
+              "peakListeners": 1204, "peakAt": "2026-10-10T15:42:10Z", "countries": 41 },
+  "stations": [ { "id": "alafasy", "listeners": 3412 }, { "id": "shuraim", "listeners": 1409 } ] }
 ```
 - `listeners`: every connection that sent `hello` and `state{playing:true}`, anonymous included.
 - `countries`: distinct countries among visible listeners.
 - `cells`: visible listeners snapped to the grid cell centre; a cell with `n < K_MIN` is merged into its country's centroid bucket, and a country bucket with `n < K_MIN` is dropped from `cells` (still counted in `listeners`).
 - `joins`: per shown cell, the increase since the previous snapshot. Clients spread these pulses randomly across the next interval.
 - `totals`: all-time aggregates since `since` (when the stats file was first written). At every snapshot the server adds `listeners × time since the previous snapshot` (capped at 1 minute) to the listening total, raises the peak if `listeners` is higher, and adds the snapshot's countries to a set of country codes. Only the totals and that set are kept, in `STATS_FILE`, written atomically every minute and on shutdown, so they survive restarts and deploys. Clients treat `totals` as optional. Recitation totals (time recited, surahs recited, khatms) are not stored anywhere: the client derives them from `programme.json` and the clock (§3.1).
+- `stations`: playing listeners per station, anonymous included, for every station in `STATIONS` in that order (0 when empty). About 40 bytes per station per snapshot, cached like the rest of the file. Clients treat it as optional.
 - Response headers: `Cache-Control: public, max-age=5, s-maxage=10`, `Content-Type: application/json`, gzip when accepted, CORS for `ALLOWED_ORIGINS`.
 
 ---
@@ -245,7 +262,8 @@ At a track boundary the player swaps `src` to the next track (preloaded 30 s ahe
 | `PORT` | 8080 | Listen port |
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma list; WS origin check and CORS |
 | `ORIGIN_SECRET` | empty | If set, requests must carry `X-Origin-Auth: <secret>` (added by a Cloudflare transform rule), else 403. `/healthz` exempt |
-| `PROGRAMME_VERSION` | `dev` | Sent in `welcome` |
+| `STATIONS` | `alafasy=$PROGRAMME_VERSION` | Comma list of `id=version`, one per station in `stations.json`, e.g. `alafasy=2026-09-28.1,shuraim=2026-12-13.1`. The version is sent in `welcome` for that station. The first is used for a `hello` without a station |
+| `PROGRAMME_VERSION` | `dev` | Only used when `STATIONS` is unset: the version of the single `alafasy` station |
 | `SNAPSHOT_INTERVAL` | 10s | Presence rebuild interval |
 | `GRID_DEG` | 3 | Grid cell size in degrees |
 | `K_MIN` | 5 | Minimum listeners before a cell or country bucket is shown |
@@ -286,6 +304,6 @@ tilawah/
 
 ## 8. Out of scope for the MVP
 
-Postgres, Redis, multiple API instances, accounts, city names, reciter and surah pickers, personal mode, scheduled sessions, statistics pages, translations beyond the one optional slot, PWA install, native apps, admin UI.
+Postgres, Redis, multiple API instances, accounts, city names, surah pickers, personal mode, scheduled sessions, statistics pages, translations beyond the one optional slot, PWA install, native apps, admin UI.
 
 The architecture keeps room for them: scheduled sessions become programme overrides with an `effectiveAt`; a second instance adds Redis for summed per-instance aggregates; personal mode is a client that stops following the programme clock.

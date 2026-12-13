@@ -23,6 +23,7 @@ type entry struct {
 	cell    *geo.Cell // nil when anonymous or not locatable
 	anon    bool
 	playing bool
+	station string
 }
 
 type cellKey struct {
@@ -54,10 +55,11 @@ func New(kMin int, centroids Centroids) *Registry {
 	}
 }
 
-// Join registers a connection. cell may be nil; anonymous connections never keep a cell.
-func (r *Registry) Join(cell *geo.Cell, anon bool) uint64 {
+// Join registers a connection on a station. cell may be nil; anonymous
+// connections never keep a cell. station is "" when the server does not run it.
+func (r *Registry) Join(cell *geo.Cell, anon bool, station string) uint64 {
 	id := r.nextID.Add(1)
-	e := &entry{anon: anon}
+	e := &entry{anon: anon, station: station}
 	if cell != nil && !anon {
 		c := *cell
 		e.cell = &c

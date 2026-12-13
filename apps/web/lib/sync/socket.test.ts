@@ -54,6 +54,19 @@ describe("SyncSocket", () => {
     expect(c.sock.connected).toBe(true);
   });
 
+  it("names its station in hello", () => {
+    const s = setup({}, { station: "shuraim" });
+    s.sock.connect();
+    s.time.advance(500);
+    expect(s.server.received[0]?.msg).toEqual({
+      t: "hello",
+      v: 1,
+      anon: false,
+      programme: "vectors.1",
+      station: "shuraim",
+    });
+  });
+
   it("runs an 8-ping burst 100 ms apart after welcome and estimates the offset", () => {
     c.sock.connect();
     c.time.advance(3000);

@@ -1,6 +1,6 @@
 import { compileProgramme, type Programme } from "@tilawah/contracts";
 import { describe, expect, it } from "vitest";
-import { formatMinutes, formatSince, recitedTotals } from "./totals";
+import { combinedRecited, formatMinutes, formatSince, recitedTotals } from "./totals";
 
 const programme: Programme = {
   version: "t",
@@ -25,6 +25,22 @@ describe("recitedTotals", () => {
     ["into the second khatm", 240_000 + 200_000, { recitedMs: 440_000, surahs: 5, khatms: 1 }],
   ])("%s", (_, offset, want) => {
     expect(recitedTotals(c, epoch + offset)).toEqual(want);
+  });
+});
+
+describe("combinedRecited", () => {
+  it("adds up every station from the earliest start", () => {
+    const later = compileProgramme({
+      ...programme,
+      epoch: "2026-09-28T00:04:00Z",
+    }); // starts one khatm later
+    const { recited, sinceMs } = combinedRecited([c, later], epoch + 300_000);
+    expect(recited).toEqual({
+      recitedMs: 300_000 + 60_000,
+      surahs: 4 + 1,
+      khatms: 1,
+    });
+    expect(sinceMs).toBe(epoch);
   });
 });
 

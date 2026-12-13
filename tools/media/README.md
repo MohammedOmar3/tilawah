@@ -4,9 +4,10 @@ Production audio ingest. Needs `ffmpeg`/`ffprobe` on the path and, for `upload`,
 
 ```bash
 pnpm --filter media fetch 7 alafasy "Mishary Rashid Alafasy"  # Quran.com recitation 7 → input/alafasy/{audio,timings}
+                                                     # Saud Al-Shuraim: fetch 10 shuraim "Saud Al-Shuraim"
 pnpm --filter media encode alafasy                   # → output/alafasy/NNN.m4a (mono AAC 64k) + durations.json
 pnpm --filter media upload alafasy v1                # → R2 alafasy/v1/NNN.m4a, immutable; skips files already there
-pnpm --filter media build-programme alafasy https://tilawah-media.mxmd.dev v1 2026-09-28 [offsetMs]
+pnpm --filter media build-programme alafasy https://tilawah-media.mxmd.dev v1 2026-09-28 [offsetMs]  # writes the programme path stations.json lists for the station
 pnpm data:validate                                   # then open a PR
 ```
 

@@ -1,0 +1,19 @@
+{
+  "default": "alafasy",
+  "stations": [
+    {
+      "id": "alafasy",
+      "name": "Mishary Rashid Alafasy",
+      "short": "Alafasy",
+      "nameArabic": "مشاري راشد العفاسي",
+      "programme": "/data/programme.json"
+    },
+    {
+      "id": "shuraim",
+      "name": "Saud Al-Shuraim",
+      "short": "Al-Shuraim",
+      "nameArabic": "سعود الشريم",
+      "programme": "/data/programmes/shuraim.json"
+    }
+  ]
+}

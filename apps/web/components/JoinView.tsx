@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Status } from "@/lib/sync";
 import NowCard, { type NowInfo } from "./NowCard";
 import Switch from "./Switch";
@@ -10,6 +10,8 @@ import { TogetherLine, type TogetherInfo } from "./Together";
 export interface JoinViewProps {
   status: Status;
   now: NowInfo | null;
+  /** Shown in place of the now-playing card: the station cards. */
+  card?: ReactNode;
   onJoin: () => void;
   anon: boolean;
   onAnonChange: (anon: boolean) => void;
@@ -28,7 +30,18 @@ const link = "underline decoration-line-strong underline-offset-4 hover:text-ink
  * Before joining. Phones: the details sit at the bottom and the globe fills the
  * space above. Wide screens: the details sit on the right, the globe on the left.
  */
-export default function JoinView({ status, now, onJoin, anon, onAnonChange, disabled = false, error, together, ref }: JoinViewProps) {
+export default function JoinView({
+  status,
+  now,
+  card,
+  onJoin,
+  anon,
+  onAnonChange,
+  disabled = false,
+  error,
+  together,
+  ref,
+}: JoinViewProps) {
   const connecting = status === "connecting";
   return (
     <section
@@ -47,7 +60,7 @@ export default function JoinView({ status, now, onJoin, anon, onAnonChange, disa
       <p className="m-0 max-w-[32ch] text-[clamp(1rem,2.4vw,1.18rem)] text-ink [text-wrap:balance] [@media(max-height:700px)]:hidden min-[900px]:max-w-[24ch] min-[900px]:text-[clamp(1.2rem,1.7vw,1.5rem)]">
         One recitation of the Quran, heard at the same moment by listeners around the world.
       </p>
-      <NowCard now={now} status={status} />
+      {card ?? <NowCard now={now} status={status} />}
       <button
         type="button"
         onClick={onJoin}

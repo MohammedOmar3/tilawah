@@ -22,6 +22,8 @@ type Snapshot struct {
 	CountryCodes []string
 	Cells        []Cell
 	Joins        []Cell
+	// Stations counts playing listeners by station id, anonymous included.
+	Stations map[string]int
 }
 
 // Snapshot aggregates playing listeners into k-anonymous cells and computes
@@ -33,11 +35,13 @@ func (r *Registry) Snapshot() Snapshot {
 
 	listeners := 0
 	byCell := make(map[cellKey]int)
+	byStation := make(map[string]int)
 	for _, e := range r.entries {
 		if !e.playing {
 			continue
 		}
 		listeners++
+		byStation[e.station]++
 		if e.anon || e.cell == nil {
 			continue
 		}
@@ -77,7 +81,7 @@ func (r *Registry) Snapshot() Snapshot {
 	sortCells(joins)
 
 	codes := slices.Sorted(maps.Keys(countries))
-	return Snapshot{Listeners: listeners, Countries: len(codes), CountryCodes: codes, Cells: cells, Joins: joins}
+	return Snapshot{Listeners: listeners, Countries: len(codes), CountryCodes: codes, Cells: cells, Joins: joins, Stations: byStation}
 }
 
 func sortCells(cs []Cell) {

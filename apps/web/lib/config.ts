@@ -15,7 +15,7 @@ const TranslationId = optional(
 const EnvSchema = z.object({
   NEXT_PUBLIC_API_URL: z.url({ protocol: /^https?$/ }).transform((u) => u.replace(/\/+$/, "")),
   NEXT_PUBLIC_WS_URL: z.url({ protocol: /^wss?$/ }),
-  NEXT_PUBLIC_PROGRAMME_URL: optional(z.string().min(1).default("/data/programme.json")),
+  NEXT_PUBLIC_STATIONS_URL: optional(z.string().min(1).default("/data/stations.json")),
   NEXT_PUBLIC_RATE_NUDGE_MAX: optional(z.coerce.number().min(0).max(0.05).default(0.02)),
   NEXT_PUBLIC_TRANSLATION_ID: TranslationId,
   NEXT_PUBLIC_PRESENCE_POLL_MS: optional(z.coerce.number().int().min(1000).default(15000)),
@@ -32,7 +32,8 @@ export type Env = Partial<Record<keyof z.input<typeof EnvSchema>, string | undef
 export interface Config {
   apiUrl: string;
   wsUrl: string;
-  programmeUrl: string;
+  /** stations.json: every station and the programme each one plays. */
+  stationsUrl: string;
   rateNudgeMax: number;
   /** The translation shown under each ayah; empty = none. */
   translationId: string;
@@ -51,7 +52,7 @@ export function readConfig(env: Env): Config {
   return {
     apiUrl: e.NEXT_PUBLIC_API_URL,
     wsUrl: e.NEXT_PUBLIC_WS_URL,
-    programmeUrl: e.NEXT_PUBLIC_PROGRAMME_URL,
+    stationsUrl: e.NEXT_PUBLIC_STATIONS_URL,
     rateNudgeMax: e.NEXT_PUBLIC_RATE_NUDGE_MAX,
     translationId: e.NEXT_PUBLIC_TRANSLATION_ID,
     presencePollMs: e.NEXT_PUBLIC_PRESENCE_POLL_MS,
@@ -71,7 +72,7 @@ export function getConfig(): Config {
   cached ??= readConfig({
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_WS_URL: process.env.NEXT_PUBLIC_WS_URL,
-    NEXT_PUBLIC_PROGRAMME_URL: process.env.NEXT_PUBLIC_PROGRAMME_URL,
+    NEXT_PUBLIC_STATIONS_URL: process.env.NEXT_PUBLIC_STATIONS_URL,
     NEXT_PUBLIC_RATE_NUDGE_MAX: process.env.NEXT_PUBLIC_RATE_NUDGE_MAX,
     NEXT_PUBLIC_TRANSLATION_ID: process.env.NEXT_PUBLIC_TRANSLATION_ID,
     NEXT_PUBLIC_PRESENCE_POLL_MS: process.env.NEXT_PUBLIC_PRESENCE_POLL_MS,

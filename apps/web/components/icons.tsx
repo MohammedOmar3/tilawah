@@ -49,3 +49,39 @@ export const Mark = () => (
     <path d="M20.5 8.2a8.6 8.6 0 1 0 0 15.6 7 7 0 1 1 0-15.6z" fill="var(--gold)" />
   </svg>
 );
+
+export const ChevronIcon = ({
+  direction,
+  className = "size-3.5",
+}: {
+  direction: "left" | "right";
+  className?: string;
+}) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d={direction === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
+  </svg>
+);
+
+export const CheckIcon = ({ className = "size-[18px]" }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);

@@ -21,6 +21,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await join(page, 15_000);
     expect(await seriousViolations(page)).toEqual([]);
     await page.getByRole("button", { name: "Settings" }).click();
+    // The sheet rises in from transparent; measuring contrast mid-way reads faded colours.
+    await page.waitForFunction(() => {
+      const sheet = document.querySelector("dialog[open]");
+      return sheet !== null && sheet.getAnimations().every((a) => a.playState === "finished");
+    });
     expect(await seriousViolations(page)).toEqual([]);
   });
 }

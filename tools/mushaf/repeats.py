@@ -8,6 +8,7 @@ Usage: python tools/mushaf/repeats.py <station id> <surah,surah,…> <dir writte
 Rewrites <dir>/<station id>/NNN.json. A word of an earlier ayah is counted down from 0, the last word before
 the ayah being recited. Prints a line per change.
 """
+import itertools
 import json
 import re
 import subprocess
@@ -22,6 +23,7 @@ import align as A
 BACK = 3  # consonants of evidence it takes to believe that the reciter went back
 SLOW = 3500  # ms on one word that may hide something said again
 FAR = 2500  # ms from the published time of the word
+STALL = 4  # what a second of standing still on a word weighs, in consonants
 LAG = 90  # ms that the published times usually run early
 AROUND = 20_000  # ms listened to on each side of the ayah
 
@@ -41,12 +43,24 @@ def hear(em):
 
 
 def published_order(segments, n):
-    order = []
+    """The published order of words, without the odd words that no reciter could have jumped to."""
+    said = []
     for x in segments or []:
-        if len(x) >= 3 and 1 <= x[0] <= n and (not order or order[-1] != x[0]):
-            order.append(x[0])
-    fits = order and order[0] == 1 and order[-1] == n and steps_ok(order)
-    return order if fits else list(range(1, n + 1))
+        if len(x) >= 3 and 1 <= x[0] <= n and (not said or said[-1] != x[0]):
+            said.append(x[0])
+    # The longest run of plausible steps that ends on each word, and where it came from. A few words may be missing.
+    best = []
+    for i, w in enumerate(said):
+        size, came = max([(best[j][0] - max(0, w - said[j] - 1), j) for j in range(i) if best[j][0] > 0 and w <= said[j] + 5], default=(0, None))
+        best.append((size + 1 if size > 0 or w == 1 else 0, came if size > 0 else None))
+    ends = [(best[i][0], i) for i, w in enumerate(said) if w == n and best[i][0] > 0]
+    if not ends:
+        return list(range(1, n + 1))
+    order, i = [], max(ends)[1]
+    while i is not None:
+        order = [*range(said[i], order[0] if order else said[i] + 1), *order] if not order or said[i] < order[0] else [said[i], *order]
+        i = best[i][1]
+    return order
 
 
 def steps_ok(order):
@@ -117,6 +131,32 @@ def backs(order):
     return sum(b <= a for a, b in zip(order, order[1:]))
 
 
+def doubt(order, now, listed):
+    """How much better than the present order another one has to be."""
+    if order == now or (order in listed and backs(order) >= backs(now)):
+        return 0
+    steps = [a - b for a, b in zip(order, order[1:]) if b <= a]
+    return 0.5 if steps and min(steps) >= 3 else 2  # going back over four words or more is hard to mishear
+
+
+def pace(timed, until, usual):
+    """Seconds by which words are held for longer than published, with a second to spare, or rushed."""
+    out = []
+    for w, end in zip(timed, [w[2] for w in timed[1:]] + [until]):
+        normal, took = usual.get((w[0], w[1])), end - w[2]
+        out.append(0 if normal is None else max(0, took - normal - 1000, normal * 0.4 - took) / 1000)
+    return out
+
+
+def filled(order, i, n):
+    """Orders in which the words after the i-th were said once already while the light stood still on it."""
+    p = order[i]
+    for last in range(p + 1, min(p + 20, n - 1) + 1):
+        said = [*order[: i + 1], *range(p + 1, last + 1)]
+        yield tuple([*said, *order[i + 1 :]])
+        yield tuple([*said, p, *order[i + 1 :]])
+
+
 def flatten(ayat, counts):
     """[ayah, word, start, end] as heard, with every word under its own ayah."""
     out = []
@@ -164,6 +204,20 @@ def doubtful(ayat, published, report):
         far = any(min(abs(w[1] - t) for t in times[w[0]]) > FAR for w in words if w[0] in times)
         if k in odd or slow or far or published_order(p.get("segments"), max(order)) != order:
             out.append(k)
+    return out
+
+
+def usual_times(published, units):
+    """The longest published time of each word, in ms."""
+    out = {}
+    for k in {k for k, _ in units}:
+        for x in published[k].get("segments") or []:
+            if len(x) >= 3:
+                out[(k, x[0])] = max(out.get((k, x[0]), 0), x[2] - x[1])
+        if k < 2:  # the letters that open some surahs are drawn out for longer than their published times say
+            starts = [x[1] for p in published[k : k + 2] for x in p.get("segments") or [] if len(x) >= 3]
+            if len(starts) > 1:
+                out[(k, 1)] = max(out.get((k, 1), 0), starts[1] - starts[0])
     return out
 
 
@@ -243,14 +297,40 @@ def second_pass(ayat, texts, published, report, sound_of):
         sound = hear(em)
         shapes = [skeleton(A.letters(texts[x][p - 1], p == counts[x])) or "y" for x, p in units]
         now = [place[u] for u in said]
-        listed = [place[(x, p)] for x in range(units[0][0], units[-1][0] + 1) for p in published_order(published[x].get("segments"), counts[x]) if (x, p) in place]
-        orders = [now, list(range(len(units))), spoken_order(sound, shapes, [x for x, _ in units])]
-        if listed[0] == 0 and listed[-1] == len(units) - 1 and steps_ok(listed):
-            orders.insert(0, listed)
-        # Any order but the present one has to be clearly better, unless it is published and drops no repeat.
-        trusted = lambda o: o is now or (o is listed and backs(o) >= backs(now))  # noqa: E731
-        best = min(orders, key=lambda o: cost(sound, shapes, o) + (0 if trusted(o) else 2))
-        timed = best != now and retime(em, texts, units, best, base, level, at, after)
+        # Each ayah in its present order, the published one, or straight through; or whatever the sound suggests.
+        ways = []
+        for x in range(units[0][0], units[-1][0] + 1):
+            mine = [place[u] for u in units if u[0] == x]
+            heard = [i for i in now if units[i][0] == x]
+            listed = [place[(x, p)] for p in published_order(published[x].get("segments"), counts[x]) if (x, p) in place]
+            ways.append([o for o in (heard, listed, mine) if o[0] == mine[0] and o[-1] == mine[-1] and steps_ok(o)])
+        published_ways = {tuple(w[1]) for w in ways if len(w) > 1}
+        orders = {tuple(now), tuple(spoken_order(sound, shapes, [x for x, _ in units]))}
+        orders |= {tuple(i for o in mix for i in o) for mix in itertools.product(*ways)}
+        listed = [o for o in orders if all(any(part == o[k : k + len(part)] for k in range(len(o))) for part in published_ways)]
+        usual = usual_times(published, units)
+        ranked = sorted(orders, key=lambda o: (cost(sound, shapes, o) + doubt(o, tuple(now), listed), o != tuple(now), o))
+
+        def weigh(o):
+            got = retime(em, texts, units, o, base, level, at, after)
+            if not got:
+                return 1e9, True, o, None
+            value = cost(sound, shapes, o) + doubt(o, tuple(now), listed) + STALL * sum(pace(got, after, usual))
+            return value, o != tuple(now), o, got
+
+        found = min((weigh(o) for o in {*ranked[:6], tuple(now)}), key=lambda f: f[:3])
+        for _ in range(3):
+            held = pace(found[3], after, usual) if found[3] else [0]
+            worst = held.index(max(held))
+            if held[worst] < 1.5:
+                break
+            better = min((weigh(o) for o in filled(found[2], worst, len(units)) if steps_ok(o)), key=lambda f: f[:3], default=found)
+            if better[:3] >= found[:3]:
+                break
+            found = better
+        best, timed = found[2], found[3]
+        if best == tuple(now):
+            timed = None
         if timed:
             words[i : j + 1] = timed
             goes_back = [f"{units[a][0] + 1}:{units[a][1]} to {units[b][0] + 1}:{units[b][1]}" for a, b in zip(best, best[1:]) if b <= a]

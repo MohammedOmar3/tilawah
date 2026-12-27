@@ -54,6 +54,13 @@ describe("validateProgramme", () => {
     expect(errs[0]).toMatch(/durationMs/);
   });
 
+  it("in production, flags timings that stop well before the audio does", () => {
+    const p = programme([track(1, 30000)]);
+    const t = new Map([[1, timings(1, 10000)]]);
+    expect(validateProgramme(p, surahs, t, { production: true }).some((e) => /20000 ms before/.test(e))).toBe(true);
+    expect(validateProgramme(p, surahs, t)).toEqual([]);
+  });
+
   it("flags a timings file for the wrong surah", () => {
     const errs = validateProgramme(programme([track(1)]), surahs, new Map([[1, timings(2)]]));
     expect(errs.some((e) => /surah 2/.test(e))).toBe(true);

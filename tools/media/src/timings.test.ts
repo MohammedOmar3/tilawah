@@ -1,5 +1,9 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { Timings } from "@tilawah/contracts";
 import { describe, expect, it } from "vitest";
-import { convertQuranComTimings } from "./timings";
+import { pad3, webDataDir } from "./paths";
+import { convertQuranComTimings, correctTimings, timingCorrections } from "./timings";
 
 const source = (chapter: number, stamps: [string, number, number][]) => ({
   audio_file: {
@@ -54,5 +58,42 @@ describe("convertQuranComTimings", () => {
 
   it("rejects a verse swallowed by the previous one", () => {
     expect(() => convertQuranComTimings(source(2, [["2:1", 0, 50], ["2:2", 10, 40]]), "alafasy")).toThrow();
+  });
+});
+
+describe("correctTimings", () => {
+  const wrong = {
+    surah: 82,
+    reciter: "alafasy",
+    segments: [
+      { ayah: 1, startMs: 0, endMs: 4000 },
+      { ayah: 2, startMs: 4000, endMs: 6000 },
+    ],
+  };
+
+  it("replaces the ayah starts and runs the last ayah to the end of the audio", () => {
+    expect(correctTimings(wrong, 12000, { alafasy: { "82": [0, 7000] } }).segments).toEqual([
+      { ayah: 1, startMs: 0, endMs: 7000 },
+      { ayah: 2, startMs: 7000, endMs: 12000 },
+    ]);
+  });
+
+  it("leaves surahs and reciters without a correction alone", () => {
+    expect(correctTimings(wrong, 12000, { alafasy: { "78": [0, 7000] } })).toBe(wrong);
+    expect(correctTimings(wrong, 12000, { shuraim: { "82": [0, 7000] } })).toBe(wrong);
+  });
+
+  it("rejects a correction with the wrong number of ayahs", () => {
+    expect(() => correctTimings(wrong, 12000, { alafasy: { "82": [0] } })).toThrow(/1 starts for 2 ayahs/);
+  });
+
+  it("has a start for every ayah in the shipped corrections, and the shipped timings use them", () => {
+    for (const [reciter, surahs] of Object.entries(timingCorrections)) {
+      for (const [surah, starts] of Object.entries(surahs)) {
+        const file = path.join(webDataDir, "timings", reciter, `${pad3(Number(surah))}.json`);
+        const shipped = Timings.parse(JSON.parse(readFileSync(file, "utf8")));
+        expect(shipped.segments.map((s) => s.startMs)).toEqual(starts);
+      }
+    }
   });
 });

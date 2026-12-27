@@ -5,6 +5,9 @@ export interface ValidateOptions {
   production?: boolean;
 }
 
+/** Real timings run to within about a second of the audio's end; a longer tail means they drifted. */
+const MAX_TAIL_MS = 3000;
+
 /**
  * Cross-check a programme against surah metadata and its timings files.
  * `timingsBySurah` is keyed by the track's surah number. Returns a list of errors.
@@ -41,6 +44,9 @@ export function validateProgramme(
     const last = timings.segments.at(-1);
     if (last && last.endMs > track.durationMs) {
       errors.push(`${where}: last segment ends at ${last.endMs} ms, after durationMs ${track.durationMs}`);
+    }
+    if (production && last && track.durationMs - last.endMs > MAX_TAIL_MS) {
+      errors.push(`${where}: timings end ${track.durationMs - last.endMs} ms before the audio does`);
     }
   });
 

@@ -60,7 +60,7 @@ Budget: $20/month total. Load test projection (`tools/loadtest/RESULTS.md`): at 
 - **All sockets rejected with 403:** the Cloudflare transform rule that adds `X-Origin-Auth` no longer matches `ORIGIN_SECRET`. Fix the rule or the variable, not both.
 - **Counts stuck at 0 but connections present:** check that "Add visitor location headers" is still on and `TRUST_CF_HEADERS=true`; without locations listeners count but no cells show. Cells under `K_MIN` are hidden by design.
 - **R2 / media down:** nothing to do but wait and watch Cloudflare status. Cached audio keeps working for most listeners.
-- **Wrong ayah highlight:** audio is right but the highlight is consistently early or late → the timings offset is wrong. Fix `offsetMs` in the plan 08 converter, rebuild, ship a new programme `version`.
+- **Wrong ayah highlight:** audio is right but the highlight is consistently early or late → the timings offset is wrong. Fix `offsetMs` in the plan 08 converter, rebuild, ship a new programme `version`. If only some surahs are wrong, add their measured ayah starts to `tools/media/src/timing-corrections.json` and run `pnpm --filter media correct-timings`; no new `version` is needed, and browsers pick up the new timings within a day.
 - **Listeners out of sync with each other:** check `/v1/stats` p95 `absErrMs` and `rttMs`. A high RTT everywhere points at Cloudflare or Railway region trouble, not the app.
 
 ## Privacy guarantees

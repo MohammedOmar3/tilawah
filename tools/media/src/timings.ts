@@ -1,4 +1,5 @@
 import { Timings } from "@tilawah/contracts";
+import corrections from "./timing-corrections.json" with { type: "json" };
 
 /** Quran.com chapter recitation (`/chapter_recitations/{id}/{surah}?segments=true`). */
 export interface QuranComRecitation {
@@ -35,4 +36,22 @@ export function convertQuranComTimings(src: QuranComRecitation, reciter: string,
     segments.unshift({ ayah: 0, startMs: 0, endMs: first.startMs });
   }
   return Timings.parse({ surah, reciter, segments });
+}
+
+/** Ayah starts in ms, by reciter id and surah number, one per ayah. */
+export type TimingCorrections = Record<string, Record<string, number[]>>;
+
+/**
+ * Surahs whose Quran.com ayah times don't match the recording. The starts were measured
+ * by aligning the recited words with the audio, and each one falls in the pause before its ayah.
+ */
+export const timingCorrections: TimingCorrections = corrections;
+
+export function correctTimings(t: Timings, durationMs: number, all: TimingCorrections = timingCorrections): Timings {
+  const starts = all[t.reciter]?.[String(t.surah)];
+  if (!starts) return t;
+  const ayahs = t.segments.filter((s) => s.ayah > 0).length;
+  if (starts.length !== ayahs) throw new Error(`surah ${t.surah}: correction has ${starts.length} starts for ${ayahs} ayahs`);
+  const segments = starts.map((startMs, i) => ({ ayah: i + 1, startMs, endMs: starts[i + 1] ?? durationMs }));
+  return Timings.parse({ ...t, segments });
 }

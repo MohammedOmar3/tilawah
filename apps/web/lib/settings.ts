@@ -10,6 +10,25 @@ export const TEXT_SCALE_STEP = 0.1;
 
 export const SETTINGS_KEY = "tilawah.settings";
 
+/** What the mushaf remembers on this device. */
+export interface MushafSettings {
+  /** The page last opened. */
+  page: number;
+  /** The station whose reciter plays; empty = the default. */
+  reciter: string;
+  /** Tajwid rules in colour. */
+  tajwid: boolean;
+  /** A larger page that scrolls. */
+  large: boolean;
+  /** Memorizing: times to repeat each step, and whether to take one ayah at a time. */
+  times: number;
+  oneByOne: boolean;
+  /** Ayat recited from memory, as "surah:ayah". */
+  learned: string[];
+  /** Words that had to be uncovered, as "surah:ayah:word", until they are recited without help. */
+  watch: string[];
+}
+
 export interface Settings {
   theme: ThemeMode;
   /** Multiplies the ayah and translation size. */
@@ -22,7 +41,19 @@ export interface Settings {
   station: string;
   /** The "swipe to change reciter" hint has been shown. */
   swipeHintSeen: boolean;
+  mushaf: MushafSettings;
 }
+
+export const defaultMushaf: MushafSettings = {
+  page: 1,
+  reciter: "",
+  tajwid: true,
+  large: false,
+  times: 3,
+  oneByOne: true,
+  learned: [],
+  watch: [],
+};
 
 export const defaultSettings: Settings = {
   theme: "auto",
@@ -31,7 +62,19 @@ export const defaultSettings: Settings = {
   announce: false,
   station: "",
   swipeHintSeen: false,
+  mushaf: defaultMushaf,
 };
+
+const StoredMushaf = z.object({
+  page: z.number().int().min(1).max(604).catch(defaultMushaf.page),
+  reciter: z.string().max(32).catch(defaultMushaf.reciter),
+  tajwid: z.boolean().catch(defaultMushaf.tajwid),
+  large: z.boolean().catch(defaultMushaf.large),
+  times: z.number().int().min(1).max(10).catch(defaultMushaf.times),
+  oneByOne: z.boolean().catch(defaultMushaf.oneByOne),
+  learned: z.array(z.string().regex(/^\d+:\d+$/)).catch([]),
+  watch: z.array(z.string().regex(/^\d+:\d+:\d+$/)).catch([]),
+});
 
 // Each field falls back on its own, so one bad value never resets the rest.
 const Stored = z.object({
@@ -41,6 +84,11 @@ const Stored = z.object({
   announce: z.boolean().catch(defaultSettings.announce),
   station: z.string().max(32).catch(defaultSettings.station),
   swipeHintSeen: z.boolean().catch(defaultSettings.swipeHintSeen),
+  // Optional: settings saved before the mushaf existed have none.
+  mushaf: z
+    .unknown()
+    .optional()
+    .transform((m) => StoredMushaf.parse(typeof m === "object" && m !== null && !Array.isArray(m) ? m : {})),
 });
 
 export function clampTextScale(scale: number): number {
@@ -102,6 +150,7 @@ function pick(s: Settings): Settings {
     announce: s.announce,
     station: s.station,
     swipeHintSeen: s.swipeHintSeen,
+    mushaf: s.mushaf,
   };
 }
 

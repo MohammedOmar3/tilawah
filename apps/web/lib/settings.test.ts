@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultMushaf,
   SETTINGS_KEY,
   clampTextScale,
   createSettingsStore,
@@ -58,6 +59,16 @@ describe("readSettings", () => {
     };
     expect(readSettings(throwing)).toEqual(defaultSettings);
     expect(() => writeSettings(throwing, defaultSettings)).not.toThrow();
+  });
+});
+
+describe("mushaf settings", () => {
+  it("start with the defaults for settings saved before the mushaf existed", () => {
+    expect(readSettings(memoryStorage({ [SETTINGS_KEY]: '{"theme":"night"}' })).mushaf).toEqual(defaultMushaf);
+  });
+  it("keep what is good when one value is not", () => {
+    const mushaf = { ...defaultMushaf, page: 900, learned: ["112:1"], times: 5 };
+    expect(readSettings(memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ mushaf }) })).mushaf).toEqual({ ...mushaf, page: 1 });
   });
 });
 

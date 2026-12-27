@@ -13,7 +13,7 @@ export function translationUrl(id: string, surah: number): string {
   return `/data/translations/${id}/${pad3(surah)}.json`;
 }
 
-async function fetchJson<T extends z.ZodType>(fetchFn: Fetch, url: string, schema: T): Promise<z.infer<T>> {
+export async function fetchJson<T extends z.ZodType>(fetchFn: Fetch, url: string, schema: T): Promise<z.infer<T>> {
   const res = await fetchFn(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   const parsed = schema.safeParse(await res.json());

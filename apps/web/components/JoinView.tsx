@@ -47,7 +47,7 @@ export default function JoinView({
     <section
       ref={ref}
       aria-label="Join the recitation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[3] flex flex-col items-center gap-3.5 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+28px)] text-center *:pointer-events-auto [@media(max-height:700px)]:gap-2.5 min-[900px]:top-0 min-[900px]:right-auto min-[900px]:left-[55%] min-[900px]:w-[min(40vw,540px)] min-[900px]:items-start min-[900px]:justify-center min-[900px]:gap-5 min-[900px]:px-0 min-[900px]:pt-20 min-[900px]:pb-10 min-[900px]:pl-[2vw] min-[900px]:text-left"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[3] flex flex-col items-center gap-3.5 px-4 pb-[calc(env(safe-area-inset-bottom,0px)+76px)] text-center *:pointer-events-auto [@media(max-height:700px)]:gap-2.5 min-[900px]:top-0 min-[900px]:right-auto min-[900px]:left-[55%] min-[900px]:w-[min(40vw,540px)] min-[900px]:items-start min-[900px]:justify-center min-[900px]:gap-5 min-[900px]:px-0 min-[900px]:pt-20 min-[900px]:pb-10 min-[900px]:pl-[2vw] min-[900px]:text-left"
     >
       <p
         lang="ar"
@@ -81,7 +81,7 @@ export default function JoinView({
         className="max-w-[340px] text-[13px] text-ink-2"
       />
       {together && <TogetherLine together={together} className="[@media(max-height:700px)]:hidden" />}
-      <p className="m-0 max-w-[44ch] text-[11.5px] tracking-[0.02em] text-ink-3 min-[900px]:max-w-[40ch]">
+      <p className="m-0 max-w-[44ch] text-[11.5px] [@media(max-width:899px)_and_(max-height:760px)]:hidden tracking-[0.02em] text-ink-3 min-[900px]:max-w-[40ch]">
         No accounts, no cookies, no tracking. Your location is only ever counted as a region.{" "}
         <Link href="/privacy" className={link}>
           How we handle your privacy

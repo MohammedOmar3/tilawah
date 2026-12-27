@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createAudioPool, SILENT_WAV } from "./audio-unlock";
+import { FONT_ORIGIN } from "@/components/mushaf/fonts";
 
 class FakeAudio {
   src = "";
@@ -81,5 +82,10 @@ describe("Pages CSP", () => {
     const mediaSrc = /media-src ([^;]+)/.exec(headers)?.[1] ?? "";
     expect(SILENT_WAV.startsWith("data:")).toBe(true);
     expect(mediaSrc.split(" ")).toContain("data:");
+  });
+
+  it("lets fonts load from where the mushaf gets them", () => {
+    const headers = readFileSync(join(process.cwd(), "public/_headers"), "utf8");
+    expect((/font-src ([^;]+)/.exec(headers)?.[1] ?? "").split(" ")).toContain(FONT_ORIGIN);
   });
 });

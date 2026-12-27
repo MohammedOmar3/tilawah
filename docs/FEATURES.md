@@ -21,7 +21,8 @@ Legend: **MVP** = ships in the first release · **Later** = designed for, not bu
 | A11 | Resync on tab foreground, `online`, reconnect | MVP | 04 | Unit tests assert a burst is triggered on each event |
 | A12 | Lock-screen metadata (Media Session) | MVP | 05 | `navigator.mediaSession.metadata.title` equals the surah name |
 | A13 | Scheduled sessions (programme overrides with `effectiveAt`) | Later | – | – |
-| A14 | Personal mode | Later | – | – |
+| A14 | Personal recitation in the mushaf, followed word by word | Phase 3 | – | Every word of both reciters is timed; the lit word is the one heard |
+| A15 | Memorizing: repeats, build-up by ayah, hidden words, kept on the device | Phase 3 | – | `e2e/mushaf.spec.ts` |
 | A15 | Stations: one reciter each, on independent clocks; choose before joining by swiping station cards (arrows on desktop), switch while listening by swiping the ayah or the dock, ← →, or the list behind the reciter's name; the audio fades out and in (a cut on iOS, which ignores `volume`); `?station=` links; last choice remembered on the device | Phase 3 | – | `e2e/stations.spec.ts`; per-station counts in `presence.json` |
 
 ## B. Presence and counts
@@ -73,7 +74,7 @@ Legend: **MVP** = ships in the first release · **Later** = designed for, not bu
 | E5 | Production programme from real recitations | MVP (at end) | 08 | 114 tracks, durations measured from files, uploaded to R2 |
 | E6 | Quranic font, RTL, ayah-end markers | MVP | 05 | Visual check by a knowledgeable reviewer (M-E8) |
 | E7 | One translation (optional slot) | Later (slot in MVP) | 05 | Hidden when `NEXT_PUBLIC_TRANSLATION_ID` is empty |
-| E8 | Surah browser | Later | – | – |
+| E8 | Mushaf section: the printed Madinah pages, index of surahs and juz, search | Phase 3 | – | All 604 pages lay out with the same words per line as the print |
 
 ## F. Accessibility
 

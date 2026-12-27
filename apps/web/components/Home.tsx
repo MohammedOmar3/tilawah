@@ -9,6 +9,7 @@ import {
   type SurahText,
   type SurahTranslation,
 } from "@tilawah/contracts";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type GlobeFrame, LazyGlobe } from "@/globe";
 import { getConfig, getTranslationId } from "@/lib/config";
@@ -16,7 +17,7 @@ import { loadProgramme, loadStations, loadSurahs, loadSurahText, loadTranslation
 import { createPresencePoller, usePresenceStore } from "@/lib/data/presence";
 import { riwayahName } from "@/lib/format";
 import { joinFrame, listeningFrame } from "@/lib/layout";
-import { browserStorage, useSettingsStore } from "@/lib/settings";
+import { type MushafSettings, browserStorage, useSettingsStore } from "@/lib/settings";
 import { useListeningStore } from "@/lib/sync";
 import { linkedStation, neighbour, pickStation, stationSearch } from "@/lib/stations";
 import { FADE_OUT_MS, useListening } from "@/lib/use-listening";
@@ -25,20 +26,27 @@ import { swipeStep, useSwipe } from "@/lib/use-swipe";
 import { combinedRecited } from "@/lib/totals";
 import { useNowPlaying } from "@/lib/use-now-playing";
 import { useTheme } from "@/lib/use-theme";
-import AboutSheet from "./AboutSheet";
+import { mushafHash, setHash, useHash } from "@/lib/use-hash";
 import AyahAnnouncer from "./AyahAnnouncer";
 import CountsBar from "./CountsBar";
 import Dock from "./Dock";
 import JoinView from "./JoinView";
 import type { NowInfo } from "./NowCard";
 import ReadingBlock from "./ReadingBlock";
-import SettingsSheet from "./SettingsSheet";
+import { type Section, SectionLinks, SectionTabs } from "./SectionNav";
 import StationCards, { type StationInfo } from "./StationCards";
-import StationsSheet from "./StationsSheet";
 import { StationPeek, StationToast, SwipeHint } from "./StationSwitch";
 import { TogetherLine, type TogetherInfo } from "./Together";
 import TopBar from "./TopBar";
 import { exposeForTests } from "./test-hooks";
+
+/** The mushaf loads when it is first opened. */
+const MushafView = dynamic(() => import("./mushaf/MushafView"), { ssr: false });
+// Closed until a button opens them, so they load after the page itself.
+const AboutSheet = dynamic(() => import("./AboutSheet"), { ssr: false });
+const MoreSheet = dynamic(() => import("./MoreSheet"), { ssr: false });
+const SettingsSheet = dynamic(() => import("./SettingsSheet"), { ssr: false });
+const StationsSheet = dynamic(() => import("./StationsSheet"), { ssr: false });
 
 /** How often the all-time figures are recomputed. */
 const TOTALS_TICK_MS = 60_000;
@@ -63,7 +71,7 @@ export default function Home() {
   const [text, setText] = useState<SurahText | null>(null);
   const [translationDoc, setTranslationDoc] = useState<SurahTranslation | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"settings" | "about" | "stations" | null>(null);
+  const [sheet, setSheet] = useState<"settings" | "about" | "stations" | "more" | null>(null);
 
   const presence = usePresenceStore((s) => s.presence);
   const stale = usePresenceStore((s) => s.stale);
@@ -73,17 +81,33 @@ export default function Home() {
   // Decision D4: visible on the globe by default, anonymous is one tap away.
   const [anon, setAnon] = useState(storedAnon);
 
+  // The address says which section is open, so the back button and shared links work.
+  const place = mushafHash(useHash());
+  const inQuran = place !== null;
+  const [quranFocus, setQuranFocus] = useState(false);
+  const goTo = (section: Section) => {
+    if (section === "more") setSheet("more");
+    else if (section === "quran" && !inQuran) setHash("#quran", true);
+    else if (section === "live" && inQuran) setHash("", true);
+  };
+  const showPage = useCallback((page: number) => setHash(`#page-${page}`), []);
+
   const { theme, dark } = useTheme();
   const textScale = useSettingsStore((s) => s.textScale);
   const announce = useSettingsStore((s) => s.announce);
   const translationOn = useSettingsStore((s) => s.translation);
   const settingsLoaded = useSettingsStore((s) => s.loaded);
   const savedStation = useSettingsStore((s) => s.station);
+  const mushaf = useSettingsStore((s) => s.mushaf);
   const swipeHintSeen = useSettingsStore((s) => s.swipeHintSeen);
   const updateSettings = useSettingsStore((s) => s.update);
   const save = useCallback(
     (patch: Parameters<typeof updateSettings>[0]) => updateSettings(patch, browserStorage()),
     [updateSettings],
+  );
+  const saveMushaf = useCallback(
+    (patch: Partial<MushafSettings>) => save({ mushaf: { ...useSettingsStore.getState().mushaf, ...patch } }),
+    [save],
   );
 
   // Every station runs on its own clock; the one chosen here is the one heard.
@@ -276,7 +300,7 @@ export default function Home() {
   // Sideways swipes on the reading block and the dock move between stations.
   const step = (dir: 1 | -1) => (stationId ? neighbour(ids, stationId, dir) : null);
   const swipe = {
-    enabled: inSession && many && !switchTo,
+    enabled: inSession && many && !switchTo && !inQuran,
     onMove: (dx: number) => setDragX(step(dx < 0 ? 1 : -1) ? dx : dx * 0.25), // resist at the ends
     onEnd: (dx: number) => {
       setDragX(0);
@@ -295,7 +319,7 @@ export default function Home() {
   const onArrow = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     onArrow.current = (e) => {
-      if (!inSession || !many || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (!inSession || !many || inQuran || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       if (sheet || (e.target as Element | null)?.closest?.("input, textarea, select, dialog, [role=region]")) return;
       const to = step(e.key === "ArrowRight" ? 1 : -1);
       if (to) switchStation(to);
@@ -308,7 +332,7 @@ export default function Home() {
   }, []);
 
   // The first time someone listens with more than one station, say that swiping switches.
-  const hint = inSession && many && settingsLoaded && !swipeHintSeen;
+  const hint = inSession && !inQuran && many && settingsLoaded && !swipeHintSeen;
   useEffect(() => {
     if (!hint) return;
     const t = setTimeout(() => save({ swipeHintSeen: true }), HINT_MS);
@@ -345,6 +369,7 @@ export default function Home() {
   const joinRef = useRef<HTMLElement>(null);
   const [frame, setFrame] = useState<GlobeFrame | null>(null);
   useEffect(() => {
+    if (inQuran) return; // the globe rests where it is
     const compute = () => {
       const v = { width: window.innerWidth, height: window.innerHeight };
       const next = inSession
@@ -364,23 +389,58 @@ export default function Home() {
       observer.disconnect();
       window.removeEventListener("resize", compute);
     };
-  }, [inSession]);
+  }, [inSession, inQuran]);
+
+  const section: Section = inQuran ? "quran" : "live";
 
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none bg-bg text-[15px] leading-normal text-ink">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "var(--glow)" }} />
       <div className="absolute inset-0" data-testid="globe-backdrop">
-        {presence && <LazyGlobe presence={presence} pulseIntervalMs={getConfig().presencePollMs} frame={frame} />}
+        {presence && <LazyGlobe presence={presence} pulseIntervalMs={getConfig().presencePollMs} frame={frame} resting={inQuran} />}
       </div>
 
       <TopBar
-        presence={<CountsBar listeners={presence?.listeners ?? null} countries={presence?.countries ?? null} stale={stale} />}
+        presence={
+          inQuran ? null : (
+            <CountsBar listeners={presence?.listeners ?? null} countries={presence?.countries ?? null} stale={stale} />
+          )
+        }
+        nav={<SectionLinks current={section} onGo={goTo} />}
+        onBrand={() => setSheet("more")}
+        compact={inQuran}
         dark={dark}
         onToggleTheme={() => save({ theme: dark ? "fajr" : "night" })}
         onOpenSettings={() => setSheet("settings")}
       />
 
-      {inSession ? (
+      {inQuran ? (
+        surahs && stations && settingsLoaded ? (
+          <MushafView
+            surahs={surahs}
+            stations={stations.stations}
+            programmes={programmes}
+            defaultStation={stations.default}
+            settings={mushaf}
+            onSettings={saveMushaf}
+            dark={dark}
+            linkedPage={place.page}
+            onPage={showPage}
+            onFocus={setQuranFocus}
+            onPlay={() => {
+              if (!inSession) return false;
+              listening.leave();
+              return true;
+            }}
+          />
+        ) : (
+          loadError && (
+            <p role="alert" className="absolute inset-0 z-[3] m-0 grid place-content-center text-sm text-danger">
+              {loadError}
+            </p>
+          )
+        )
+      ) : inSession ? (
         <>
           <ReadingBlock
             ref={readingRef}
@@ -454,6 +514,9 @@ export default function Home() {
         />
       )}
 
+      {(inQuran ? !quranFocus : !inSession) && <SectionTabs current={section} onGo={goTo} />}
+
+      <MoreSheet open={sheet === "more"} onClose={() => setSheet(null)} />
       <SettingsSheet
         open={sheet === "settings"}
         onClose={() => setSheet(null)}

@@ -1,4 +1,4 @@
-import { Timings } from "@tilawah/contracts";
+import { Timings, WordTimings } from "@tilawah/contracts";
 import type { TimingSegment } from "@tilawah/contracts";
 
 export const DEV_RECITER_ID = "dev-tone";
@@ -31,4 +31,17 @@ export function devTimings({ surah, ayahCount, durationMs, intro }: DevTimingsOp
     segments.push({ ayah: i + 1, startMs, endMs });
   }
   return Timings.parse({ surah, reciter: DEV_RECITER_ID, segments });
+}
+
+/** Development word timings: each ayah's words share its slot evenly. `wordCounts` has one count per ayah. */
+export function devWordTimings(timings: Timings, wordCounts: readonly number[]): WordTimings {
+  const ayahs = timings.segments
+    .filter((s) => s.ayah > 0)
+    .map(({ ayah, startMs, endMs }) => {
+      const n = wordCounts[ayah - 1];
+      if (!n) throw new Error(`surah ${timings.surah}: no word count for ayah ${ayah}`);
+      const at = (i: number) => startMs + Math.floor(((endMs - startMs) * i) / n);
+      return [startMs, endMs, Array.from({ length: n }, (_, i) => [i + 1, at(i), at(i + 1)])];
+    });
+  return WordTimings.parse({ surah: timings.surah, reciter: timings.reciter, ayahs });
 }

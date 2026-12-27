@@ -4,6 +4,7 @@ import type { NowInfo } from "./NowCard";
 import Sheet, { SheetGroup } from "./Sheet";
 import { TogetherList, type TogetherInfo } from "./Together";
 import { formatUntil } from "@/lib/format";
+import { LAYOUT_LICENCE } from "@/lib/mushaf/credits";
 
 export interface AboutSheetProps {
   open: boolean;
@@ -48,6 +49,17 @@ export default function AboutSheet({ open, onClose, now, translationName, togeth
               tanzil.net
             </a>
             )
+          </dd>
+          <dt className="text-ink-3">Mushaf</dt>
+          <dd className="m-0">
+            Madinah mushaf, King Fahd Complex. Page fonts by{" "}
+            <a href="https://quran.foundation" className="underline decoration-line-strong underline-offset-4">
+              Quran Foundation
+            </a>
+            , page layout by{" "}
+            <a href={LAYOUT_LICENCE} className="underline decoration-line-strong underline-offset-4">
+              QUL
+            </a>
           </dd>
           {translationName && (
             <>

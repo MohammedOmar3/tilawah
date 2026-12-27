@@ -1,6 +1,7 @@
 import { Programme } from "@tilawah/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LAYOUT_LICENCE } from "@/lib/mushaf/credits";
 import programmeJson from "@/public/data/programme.json";
 
 export const metadata: Metadata = {
@@ -92,8 +93,18 @@ export default function PrivacyPage() {
 
       <Section title="Settings on your device">
         <p className="text-muted">
-          If you turn on ayah announcements for screen readers, that one choice is remembered in your browser&apos;s
-          local storage under <code className="text-fg">tilawah.settings</code>. It never leaves your device.
+          Your choices (theme, text size, reciter and the like), the page of the mushaf you last opened, and the ayat you
+          have marked as learned are remembered in your browser&apos;s local storage under{" "}
+          <code className="text-fg">tilawah.settings</code>. They never leave your device.
+        </p>
+      </Section>
+
+      <Section title="Opening the mushaf">
+        <p className="text-muted">
+          The mushaf is drawn with the fonts of the printed Madinah pages. When you open it, your browser downloads the
+          font of each page from Quran Foundation&apos;s server (verses.quran.foundation), which sees the request as any
+          web server would, including your IP address. Nothing about what you listen to or memorize is sent. If you never
+          open the mushaf, nothing is requested.
         </p>
       </Section>
 
@@ -109,6 +120,17 @@ export default function PrivacyPage() {
             tanzil.net
           </a>
           .
+        </p>
+        <p className="text-muted">
+          Mushaf: the Madinah mushaf of the King Fahd Glorious Quran Printing Complex. Page fonts served by{" "}
+          <a href="https://quran.foundation" className="text-fg underline decoration-line underline-offset-4">
+            Quran Foundation
+          </a>
+          . Page layout:{" "}
+          <a href={LAYOUT_LICENCE} className="text-fg underline decoration-line underline-offset-4">
+            KFGQPC V4 layout, Quranic Universal Library
+          </a>
+          , licensed under Creative Commons Attribution 4.0, converted to our own format.
         </p>
         <p className="text-muted">Map shapes: Natural Earth (public domain).</p>
       </Section>

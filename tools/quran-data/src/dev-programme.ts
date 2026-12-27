@@ -1,9 +1,9 @@
-import { Programme, Stations, Surahs } from "@tilawah/contracts";
+import { MushafLayout, Programme, Stations, Surahs } from "@tilawah/contracts";
 import type { Track } from "@tilawah/contracts";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { DEV_RECITER_ID, devTimings } from "./lib/dev-timings";
+import { DEV_RECITER_ID, devTimings, devWordTimings } from "./lib/dev-timings";
 import { encodeWav, synthTrack } from "./lib/wav";
 import { devAudioDir, webDataDir } from "./paths";
 
@@ -24,6 +24,10 @@ async function main(): Promise<void> {
   await mkdir(timingsDir, { recursive: true });
   await mkdir(devAudioDir, { recursive: true });
 
+  const wordsDir = path.join(webDataDir, "words", DEV_RECITER_ID);
+  await mkdir(wordsDir, { recursive: true });
+  const layout = MushafLayout.parse(JSON.parse(readFileSync(path.join(webDataDir, "mushaf/layout.json"), "utf8")));
+
   const tracks: Track[] = [];
   for (const { surah, durationMs, intro } of TRACKS) {
     const meta = surahs.find((s) => s.number === surah);
@@ -42,6 +46,8 @@ async function main(): Promise<void> {
     const name = pad3(surah);
     await writeFile(path.join(devAudioDir, `${name}.wav`), encodeWav(samples, SAMPLE_RATE));
     await writeFile(path.join(timingsDir, `${name}.json`), JSON.stringify(timings, null, 2) + "\n");
+    const words = devWordTimings(timings, layout.words[surah - 1]!);
+    await writeFile(path.join(wordsDir, `${name}.json`), JSON.stringify(words) + "\n");
     tracks.push({
       surah,
       durationMs,

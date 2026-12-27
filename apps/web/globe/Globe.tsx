@@ -23,6 +23,8 @@ export interface GlobeProps {
    * this changes, which is the zoom on join. Default: centred.
    */
   frame?: GlobeFrame | null;
+  /** Another page is in front: the globe fades out and one still sky stays, faintly. */
+  resting?: boolean;
   className?: string;
 }
 
@@ -71,9 +73,9 @@ function readColours(reducedMotion: boolean): { globe: GlobeColours; sky: SkyCol
   };
 }
 
-export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null, className }: GlobeProps) {
+export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null, resting = false, className }: GlobeProps) {
   const reducedMotion = useReducedMotion();
-  const visible = usePageVisible();
+  const visible = usePageVisible() && !resting;
   const boxRef = useRef<HTMLDivElement>(null);
   const glRef = useRef<HTMLCanvasElement>(null);
   const skyRef = useRef<HTMLCanvasElement>(null);
@@ -82,6 +84,8 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
   const frameRef = useRef(frame);
   const reducedRef = useRef(reducedMotion);
   const visibleRef = useRef(visible);
+  const restingRef = useRef(resting);
+  const paintSkyRef = useRef<(() => void) | null>(null);
   const autoRotateRef = useRef(!reducedMotion);
 
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
@@ -124,8 +128,7 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
     let size = { w: 1, h: 1, pr: 1 };
     let first = true;
 
-    const draw = () => {
-      scene.render();
+    const paintSky = () => {
       if (skyCtx) {
         const f = scene.frame;
         sky.paint(
@@ -144,6 +147,12 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
           skyColours,
         );
       }
+    };
+    paintSkyRef.current = paintSky;
+
+    const draw = () => {
+      scene.render();
+      paintSky();
       if (first) {
         first = false;
         setState("ready");
@@ -171,6 +180,7 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
       scene.setColours(c.globe);
       skyColours = c.sky;
       kick();
+      if (restingRef.current) paintSky();
     };
 
     const resize = () => {
@@ -183,6 +193,7 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
       skyCanvas.height = Math.round(h * pr);
       scene.setFrame(frameRef.current ?? centredFrame(w, h), true);
       kick();
+      if (restingRef.current) paintSky();
     };
 
     applyColours();
@@ -245,6 +256,7 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
       gl.removeEventListener("wheel", onWheel);
       driver.dispose();
       driverRef.current = null;
+      paintSkyRef.current = null;
       scene.dispose();
       sceneRef.current = null;
     };
@@ -294,12 +306,14 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
   useEffect(() => {
     reducedRef.current = reducedMotion;
     visibleRef.current = visible;
+    restingRef.current = resting;
+    if (resting) paintSkyRef.current?.();
     autoRotateRef.current = autoRotate;
     const driver = driverRef.current;
     if (!driver) return;
     driver.setContinuous(visible && !reducedMotion);
     if (visible) driver.kick(SETTLE_MS);
-  }, [visible, reducedMotion, autoRotate, state]);
+  }, [visible, resting, reducedMotion, autoRotate, state]);
 
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -318,7 +332,8 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
       ref={boxRef}
       role="img"
       aria-label={countriesLabel(presence.countries)}
-      tabIndex={0}
+      tabIndex={resting ? -1 : 0}
+      aria-hidden={resting || undefined}
       onKeyDown={onKeyDown}
       data-globe-state={state}
       data-autorotate={String(autoRotate)}
@@ -326,11 +341,15 @@ export default function Globe({ presence, pulseIntervalMs = 10_000, frame = null
       data-rings={ringCount}
       className={`relative h-full w-full outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--gold)] ${className ?? ""}`}
     >
-      <canvas ref={skyRef} aria-hidden="true" className="pointer-events-none absolute inset-0 block h-full w-full" />
+      <canvas
+        ref={skyRef}
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 block h-full w-full transition-opacity duration-500 ${resting ? "opacity-[0.28]" : ""}`}
+      />
       <canvas
         ref={glRef}
         aria-hidden="true"
-        className="absolute inset-0 block h-full w-full cursor-grab touch-none active:cursor-grabbing"
+        className={`absolute inset-0 block h-full w-full cursor-grab touch-none transition-opacity duration-500 active:cursor-grabbing ${resting ? "pointer-events-none opacity-0" : ""}`}
       />
     </div>
   );

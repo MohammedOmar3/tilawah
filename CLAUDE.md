@@ -28,6 +28,7 @@ packages/contracts   shared TS types, Zod schemas, fixtures/ (Go tests read thes
 apps/api             Go 1.24 service (chi, coder/websocket, slog)
 apps/web             Next.js static export (App Router), Tailwind, three.js globe, Zustand
 tools/quran-data     generates apps/web/public/data/* and dev audio
+tools/mushaf         page layout and word timings of the mushaf (Python, run by hand)
 tools/loadtest       Go WebSocket load generator
 tools/media          production audio ingest (plan 08, needs credentials)
 data/sources         downloaded upstream data (Tanzil, Natural Earth), committed as-is

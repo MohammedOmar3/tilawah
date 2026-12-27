@@ -7,6 +7,7 @@
     "fetch": "tsx src/fetch-quran-com.ts",
     "encode": "tsx src/encode-all.ts",
     "build-programme": "tsx src/build-programme.ts",
+    "correct-timings": "tsx src/correct-timings.ts",
     "upload": "tsx src/upload-all.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"

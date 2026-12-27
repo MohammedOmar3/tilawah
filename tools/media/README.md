@@ -11,4 +11,6 @@ pnpm --filter media build-programme alafasy https://tilawah-media.mxmd.dev v1 20
 pnpm data:validate                                   # then open a PR
 ```
 
+Some Quran.com ayah times don't match the recording. `src/timing-corrections.json` holds measured ayah starts for those surahs; `build-programme` applies them, and `pnpm --filter media correct-timings` applies them to the timings already in the repo.
+
 Uploaded keys are never overwritten or deleted: new audio gets a new key version (`v2`), and a new programme gets a new `version`. See `docs/RUNBOOK.md` → Changing the programme.

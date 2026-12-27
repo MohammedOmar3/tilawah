@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Stations } from "@tilawah/contracts";
 import { buildProgramme, clampTimings } from "./programme";
-import { convertQuranComTimings, type QuranComRecitation } from "./timings";
+import { convertQuranComTimings, correctTimings, type QuranComRecitation } from "./timings";
 import { inputDir, outputDir, pad3, webDataDir } from "./paths";
 
 const [reciterId, mediaBase, keyVersion, launch, offset] = process.argv.slice(2);
@@ -34,7 +34,7 @@ for (let s = 1; s <= 114; s++) {
   const converted = convertQuranComTimings(src, reciterId, { offsetMs });
   const { timings, clampedMs } = clampTimings(converted, durations[n]!);
   if (clampedMs > 0) console.log(`surah ${n}: clamped last ayah by ${clampedMs} ms`);
-  writeFileSync(path.join(timingsDir, `${n}.json`), JSON.stringify(timings) + "\n");
+  writeFileSync(path.join(timingsDir, `${n}.json`), JSON.stringify(correctTimings(timings, durations[n]!)) + "\n");
 }
 
 const programme = buildProgramme({

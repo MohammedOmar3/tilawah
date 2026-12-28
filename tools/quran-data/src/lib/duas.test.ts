@@ -40,6 +40,12 @@ describe("duas.json", () => {
     const weak = served.filter((d) => !d.quran && !/^(Sahih|Hasan|Not from the Prophet)/.test(d.grade));
     expect(weak.map((d) => `${d.id}: ${d.grade}`)).toEqual([]);
   });
+  it("has no broken characters in the Arabic", () => {
+    // Letters with their marks, spaces, Arabic and Latin punctuation, and the salawat sign. A mark never starts a word.
+    const clean = /^(?!.*(?:^| )[\u064b-\u065f\u0670])[\u0621-\u065f\u0670\u0671\u06d6-\u06ed،.:* ﷺ]+$/;
+    expect(served.filter((d) => !clean.test(d.arabic)).map((d) => d.id)).toEqual([]);
+    expect(JSON.stringify(served)).not.toContain("\ufffd");
+  });
   it("does not list the Quran as a hadith", () => {
     expect(served.every((d) => (d.grade === "Quran") === (d.quran !== undefined))).toBe(true);
   });

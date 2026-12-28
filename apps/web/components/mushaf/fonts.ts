@@ -10,6 +10,13 @@ const NAMES_URL = `${FONT_ORIGIN}/fonts/quran/surah-names/v1/sura_names.woff2`;
 export const pageFamily = (page: number): string => `qcf-p${page}`;
 export const NAMES_FAMILY = "qcf-surah-names";
 
+/**
+ * The character that is a surah's name in the names font. The font also joins the digits "001" into it, but its
+ * digits are blank and it declares the joining for Latin text only, so an iPhone shows nothing for them.
+ */
+export const surahGlyph = (surah: number): string =>
+  String.fromCodePoint(parseInt(`e${String(surah).padStart(3, "0")}`, 16));
+
 const loading = new Map<string, Promise<void>>();
 
 function load(family: string, url: string): Promise<void> {

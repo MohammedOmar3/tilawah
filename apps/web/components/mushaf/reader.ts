@@ -28,7 +28,7 @@ import {
   planSession,
   skipTo,
 } from "@/lib/mushaf/session";
-import { NAMES_FAMILY, definePalettes, loadNamesFont, loadPageFont, pageFamily } from "./fonts";
+import { NAMES_FAMILY, definePalettes, loadNamesFont, loadPageFont, pageFamily, surahGlyph } from "./fonts";
 import { CARTOUCHE, frameImage } from "./ornaments";
 
 export interface SurahName {
@@ -274,8 +274,7 @@ export class MushafReader {
 
   /** A surah's name, cropped to its ink so that it fills the panel. */
   private nameSvg(surah: number): string {
-    // The font writes "001" as Al-Fatihah.
-    const text = String(surah).padStart(3, "0");
+    const text = surahGlyph(surah);
     const name = this.o.surahs[surah - 1]?.nameTransliterated ?? "";
     let view = "0 -150 800 200";
     if (this.ink) {
@@ -336,8 +335,10 @@ export class MushafReader {
         size = Math.min(size, lineHeight / 1.55);
         lineHeight = Math.min(lineHeight, size * (phone ? 2.35 : 1.95));
       }
-      const w = Math.min(width, size * em + 2 * side);
-      const h = lineHeight * 15 + 2 * border + head + foot + pad;
+      // Whole pixels, with the same space on both sides, so that nothing is drawn between two pixels.
+      const wanted = Math.min(width, size * em + 2 * side);
+      const w = two ? Math.round(wanted) : space.width - 2 * Math.floor((space.width - wanted) / 2);
+      const h = Math.round(lineHeight * 15 + 2 * border + head + foot + pad);
       let row = lineHeight;
       if (opening) {
         row = lineHeight * 1.78;

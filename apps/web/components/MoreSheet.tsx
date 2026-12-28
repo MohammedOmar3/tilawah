@@ -2,7 +2,6 @@ import Link from "next/link";
 import Sheet from "./Sheet";
 
 const PLANNED = [
-  { name: "Duas", note: "A searchable collection" },
   { name: "How to pray", note: "A step by step guide" },
   { name: "How to perform umrah", note: "A step by step guide" },
   { name: "Developers", note: "Open source code and data" },

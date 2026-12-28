@@ -93,8 +93,8 @@ export default function PrivacyPage() {
 
       <Section title="Settings on your device">
         <p className="text-muted">
-          Your choices (theme, text size, reciter and the like), the page of the mushaf you last opened, and the ayat you
-          have marked as learned are remembered in your browser&apos;s local storage under{" "}
+          Your choices (theme, text size, reciter and the like), the page of the mushaf you last opened, the ayat you
+          have marked as learned, and the duas you saved are remembered in your browser&apos;s local storage under{" "}
           <code className="text-fg">tilawah.settings</code>. They never leave your device.
         </p>
       </Section>
@@ -131,6 +131,17 @@ export default function PrivacyPage() {
             KFGQPC V4 layout, Quranic Universal Library
           </a>
           , licensed under Creative Commons Attribution 4.0, converted to our own format.
+        </p>
+        <p className="text-muted">
+          Duas: hadith text from the open{" "}
+          <a href="https://github.com/fawazahmed0/hadith-api" className="text-fg underline decoration-line underline-offset-4">
+            hadith-api
+          </a>{" "}
+          collection. Meanings of the Quran duas: Rowwad Translation Center, version 1.0.22, from{" "}
+          <a href="https://quranenc.com" className="text-fg underline decoration-line underline-offset-4">
+            QuranEnc.com
+          </a>
+          . Meanings of the hadith duas and transliteration: written for Tilawah.
         </p>
         <p className="text-muted">Map shapes: Natural Earth (public domain).</p>
       </Section>

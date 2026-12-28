@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultDuas,
   defaultMushaf,
   SETTINGS_KEY,
   clampTextScale,
@@ -69,6 +70,19 @@ describe("mushaf settings", () => {
   it("keep what is good when one value is not", () => {
     const mushaf = { ...defaultMushaf, page: 900, learned: ["112:1"], times: 5 };
     expect(readSettings(memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ mushaf }) })).mushaf).toEqual({ ...mushaf, page: 1 });
+  });
+});
+
+describe("the duas' settings", () => {
+  it("start with the defaults, and keep what is good when one value is not", () => {
+    expect(readSettings(memoryStorage({ [SETTINGS_KEY]: '{"theme":"night"}' })).duas).toEqual(defaultDuas);
+    const duas = { saved: ["kursi"], transliteration: false, meaning: "yes", scale: 9 };
+    expect(readSettings(memoryStorage({ [SETTINGS_KEY]: JSON.stringify({ duas }) })).duas).toEqual({
+      saved: ["kursi"],
+      transliteration: false,
+      meaning: true,
+      scale: 1,
+    });
   });
 });
 

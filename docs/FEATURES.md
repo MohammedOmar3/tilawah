@@ -75,6 +75,7 @@ Legend: **MVP** = ships in the first release · **Later** = designed for, not bu
 | E6 | Quranic font, RTL, ayah-end markers | MVP | 05 | Visual check by a knowledgeable reviewer (M-E8) |
 | E7 | One translation (optional slot) | Later (slot in MVP) | 05 | Hidden when `NEXT_PUBLIC_TRANSLATION_ID` is empty |
 | E8 | Mushaf section: the printed Madinah pages, index of surahs and juz, search | Phase 3 | – | All 604 pages lay out with the same words per line as the print |
+| E9 | Duas section: 330 duas from the Quran and hadith, with source and grade, search, a counter, and the recitation of the Quran's duas | Phase 3 | – | `e2e/duas.spec.ts`; hadith text, meanings and transliteration read by a knowledgeable reviewer |
 
 ## F. Accessibility
 

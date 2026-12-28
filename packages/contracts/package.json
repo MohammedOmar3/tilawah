@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./mushaf": "./src/mushaf.ts",
+    "./duas": "./src/duas.ts",
     "./fixtures/*": "./fixtures/*"
   },
   "scripts": {

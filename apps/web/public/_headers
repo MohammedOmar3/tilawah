@@ -22,6 +22,9 @@
 /data/mushaf/*
   Cache-Control: public, max-age=86400
 
+/data/duas.json
+  Cache-Control: public, max-age=3600
+
 /data/programme.json
   Cache-Control: public, max-age=60
 

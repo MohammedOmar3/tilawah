@@ -163,6 +163,44 @@ test("memorizing goes from listening to reciting from memory", async ({ page }) 
   await expect(word(page, "112:1", 0)).toHaveClass(/\blearned\b/);
 });
 
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [390, 664],
+  [430, 740],
+] as const) {
+  test(`the page keeps still while memorizing at ${width} by ${height}`, async ({ page }) => {
+    await hurry(page, 4);
+    await page.setViewportSize({ width, height });
+    await openMushaf(page, 604);
+    const controls = panel(page);
+    await controls.getByRole("button", { name: "Memorize" }).click();
+    await word(page, "112:1", 1).click();
+    await word(page, "112:2", 1).click();
+    await controls.getByRole("button", { name: "1×", exact: true }).click();
+    await page.evaluate(() => {
+      const seen = ((window as unknown as { seen: string[] }).seen = []) as string[];
+      const look = () => {
+        const at = [".leaf", ".panel"].map((s) => {
+          const { x, y, width, height } = document.querySelector(s)!.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round).join(" ");
+        });
+        if (seen.at(-1) !== at.join(" / ")) seen.push(at.join(" / "));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await controls.getByRole("button", { name: "Begin" }).click();
+    // Each ayah in turn, and then the two joined, from memory.
+    for (let i = 0; i < 3; i++) {
+      await controls.getByRole("button", { name: "Check me" }).click({ timeout: 30_000 });
+      await controls.getByRole("button", { name: "I had it" }).click({ timeout: 30_000 });
+    }
+    await expect(controls).toContainText("Marked on your page");
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toHaveLength(1);
+  });
+}
+
 test("the page options are remembered, and covered words come back with a tap", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openMushaf(page, 562);

@@ -204,14 +204,14 @@ export default function Panel(props: PanelProps) {
     const name = unit.length > 1 ? `Ayah ${unit[0]!.a} to ${unit.at(-1)!.a}` : `Ayah ${unit[0]?.a ?? step.a}`;
     const tip =
       hold === "recite"
-        ? "Recite aloud. Tap a line if you need a word."
+        ? "Recite aloud. Tap a line for help."
         : hold === "judge"
           ? "How was that?"
           : step.stage === MEMORY
             ? "Listen and check yourself"
             : step.stage === ALONG
               ? step.rep > 1
-                ? "Fewer words each time. Recite along."
+                ? "Recite along, with fewer words"
                 : "Recite along"
               : "Listen and look at the page";
     const done = (stage: Stage) => (stage < step.stage ? Infinity : stage > step.stage ? 0 : step.rep - 1);

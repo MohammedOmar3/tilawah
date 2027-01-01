@@ -1,0 +1,1081 @@
+/* The duas. Written for this section only; the rest of the site uses Tailwind. */
+
+.duas {
+  --d-serif: var(--font-duas-serif), Georgia, serif;
+  --d-arabic: var(--font-duas-arabic), "Traditional Arabic", serif;
+  --d-quran: var(--font-amiri-quran), var(--font-duas-arabic), serif;
+  --d-gutter: max(clamp(18px, 5vw, 72px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --d-ink-3: #74684f;
+  --d-gold: #82620d;
+  --d-sky: #f5efe3;
+  --d-limb: #e7d2a2;
+  --d-edge: #c9a86a;
+  --d-land: #8b6a2b;
+  --d-halo: #f0b94a;
+  --d-orb: #f3b53a;
+  --d-dot: #a5823a;
+  --d-arch-top: #fff8e8;
+  --d-arch-foot: #ecd9af;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.duas[data-dark] {
+  --d-ink-3: #8f9ab3;
+  --d-gold: #e8c35e;
+  --d-sky: #0c1a35;
+  --d-limb: #13284c;
+  --d-edge: #4b9fe0;
+  --d-land: #f2c75c;
+  --d-halo: #4b9fe0;
+  --d-orb: #f3ecd2;
+  --d-dot: #8194b8;
+  --d-arch-top: #14213e;
+  --d-arch-foot: #0a1122;
+}
+.duas .scroller {
+  position: fixed;
+  z-index: 3;
+  inset: calc(env(safe-area-inset-top, 0px) + 58px) 0 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+/* Behind the header, which is clear. */
+.duas::before {
+  content: "";
+  position: fixed;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top, 0px) + 58px);
+  background: var(--bg);
+}
+@media (max-width: 899px) {
+  .duas .scroller {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 59px);
+  }
+}
+.duas svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.duas h2:focus {
+  outline: 0;
+}
+.duas .go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 28px;
+  border-radius: 25px;
+  background: var(--d-gold);
+  color: var(--on-gold);
+  font-weight: 600;
+}
+.duas .go:hover {
+  filter: brightness(1.07);
+}
+.duas .wait {
+  padding: 60px var(--d-gutter);
+  text-align: center;
+  color: var(--ink-2);
+}
+.duas .link {
+  min-height: 44px;
+  color: var(--d-gold);
+  font-weight: 600;
+}
+
+/* ---- Searching ---- */
+.duas .ask {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: clamp(6px, 3vh, 36px) var(--d-gutter) 0;
+}
+.duas .title {
+  font: 500 clamp(34px, 5.4vw, 60px) / 1.04 var(--d-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.duas form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 620px;
+  height: 60px;
+  margin: clamp(16px, 2.6vh, 26px) auto 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 16px 44px -26px rgba(0, 0, 0, 0.45);
+}
+.duas form:focus-within {
+  border-color: var(--d-gold);
+}
+.duas form > svg {
+  margin-left: 20px;
+  color: var(--d-gold);
+}
+.duas input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  outline: 0;
+  padding: 0 14px;
+  font-size: 17px;
+}
+.duas input::placeholder {
+  color: var(--d-ink-3);
+  opacity: 1;
+}
+.duas input::-webkit-search-cancel-button {
+  display: none;
+}
+.duas form button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-right: 8px;
+  color: var(--d-ink-3);
+}
+.duas .popular {
+  display: flex;
+  gap: 4px 6px;
+  max-width: 760px;
+  margin: 12px auto 0;
+  justify-content: safe center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.duas .popular button {
+  flex: none;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 22px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.duas .popular button:hover {
+  background: var(--gold-wash);
+  color: var(--d-gold);
+}
+.duas[data-view="list"] .ask {
+  padding-top: 8px;
+}
+.duas[data-view="list"] :is(.title, .popular) {
+  display: none;
+}
+.duas[data-view="list"] form {
+  margin-top: 0;
+}
+
+/* ---- The day: its moments along the path of the sun, over the edge of the earth ---- */
+.duas .day {
+  position: relative;
+  height: clamp(400px, 58vh, 580px);
+  margin-top: -30px;
+  overflow: clip;
+}
+.duas .sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+.duas .orb {
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.duas .moment {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.duas .moment::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--d-dot);
+  transition: transform 0.3s;
+}
+.duas .moment:hover::before {
+  transform: scale(1.35);
+}
+.duas .moment[aria-pressed="true"]::before {
+  opacity: 0;
+}
+.duas .moment span {
+  position: absolute;
+  bottom: calc(50% + 14px);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.duas .moment[aria-pressed="true"] span {
+  bottom: calc(50% + 30px);
+  color: var(--d-gold);
+  font-weight: 600;
+}
+.duas .chosen {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(92px, 15.5vh, 140px);
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 36px));
+  text-align: center;
+  pointer-events: none; /* its empty sides lie over the moments at both ends */
+}
+.duas .chosen button {
+  pointer-events: auto;
+}
+.duas .chosen h2 {
+  font: 500 clamp(36px, 4.6vw, 54px) / 1.02 var(--d-serif);
+}
+.duas .chosen p {
+  margin: 7px 0 16px;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.duas .all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 18px;
+  font-weight: 600;
+  color: var(--d-gold);
+}
+
+/* ---- The front page ---- */
+.duas .band {
+  max-width: 1384px;
+  margin: auto;
+  padding: clamp(40px, 7vh, 84px) var(--d-gutter) 0;
+}
+.duas .band h2 {
+  font: 500 clamp(30px, 3.4vw, 42px) / 1.08 var(--d-serif);
+}
+.duas .heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.duas .saved-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-right: -4px;
+  padding: 0 4px;
+  color: var(--d-gold);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.duas .saved-link svg {
+  width: 20px;
+  height: 20px;
+}
+.duas .feelings {
+  text-align: center;
+  padding-top: clamp(34px, 6vh, 64px);
+}
+.duas .feelings div {
+  max-width: 960px;
+  margin: 18px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+}
+.duas .feelings button {
+  min-height: 52px;
+  padding: 4px 14px 8px;
+  border-radius: 30px;
+  font: italic 500 clamp(26px, 3.5vw, 42px) / 1 var(--d-serif);
+  color: var(--ink-2);
+  transition: color 0.2s;
+}
+.duas .feelings button:hover {
+  color: var(--d-gold);
+  background: var(--gold-wash);
+}
+.duas .fill {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.duas .arches {
+  display: flex;
+  gap: 14px;
+  margin: 24px calc(var(--d-gutter) * -1) 0;
+  padding: 4px var(--d-gutter) 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  scroll-padding: var(--d-gutter);
+}
+.duas .arches button {
+  position: relative;
+  flex: none;
+  width: 172px;
+  height: 252px;
+  scroll-snap-align: start;
+  text-align: center;
+}
+.duas .arches svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.duas .arches .outer {
+  fill: url(#duas-arch);
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.duas .arches .inner {
+  stroke: var(--gold-soft);
+  stroke-width: 1;
+  opacity: 0.45;
+}
+.duas .arches button:hover .inner {
+  opacity: 1;
+}
+.duas .arches button > span {
+  position: absolute;
+  inset: auto 14px 24px;
+  display: grid;
+  gap: 3px;
+}
+.duas .arches b {
+  font: 700 34px / 1.5 var(--font-amiri), serif;
+}
+.duas .arches strong {
+  font: 600 21px / 1.15 var(--d-serif);
+}
+.duas .arches small {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.duas .paths {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 36px;
+  margin-top: 20px;
+}
+.duas .paths button {
+  display: grid;
+  align-content: start;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--line-strong);
+  text-align: left;
+}
+.duas .paths strong {
+  font: 600 25px / 1.15 var(--d-serif);
+}
+.duas .paths button:hover strong {
+  color: var(--d-gold);
+}
+.duas .paths span {
+  margin-top: 3px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.duas .paths .beads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 15px;
+}
+.duas .beads i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-soft);
+}
+.duas .paths button:hover .beads i {
+  background: var(--gold-soft);
+}
+.duas .index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px;
+  margin-top: 22px;
+}
+.duas .index h3 {
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--d-gold);
+}
+.duas .index button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 0;
+  text-align: left;
+  font-weight: 500;
+}
+.duas .index button:hover {
+  color: var(--d-gold);
+}
+.duas .index i {
+  flex: 1;
+  border-bottom: 1.5px dotted var(--line-strong);
+  transform: translateY(-4px);
+}
+.duas .index button span {
+  color: var(--d-ink-3);
+  font-size: 14.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.duas .credits {
+  padding-bottom: 60px;
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+.duas .credits p {
+  max-width: 78ch;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.duas .credits a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- A list ---- */
+.duas .list {
+  max-width: 1100px;
+  padding-top: clamp(14px, 3vh, 34px);
+  padding-bottom: 80px;
+}
+.duas .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-left: -5px;
+  color: var(--d-gold);
+  font-size: 15px;
+  font-weight: 600;
+}
+.duas .back svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+.duas .list-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px 30px;
+  margin-top: 4px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.duas .list-top > div {
+  min-width: 0;
+}
+.duas .list-top h2 {
+  overflow-wrap: anywhere;
+}
+.duas .list-top p {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+.duas .list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.duas .sources {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background: var(--surface);
+}
+.duas .sources button {
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 22px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.duas .sources button[aria-pressed="true"] {
+  background: var(--gold-wash);
+  color: var(--d-gold);
+  font-weight: 600;
+}
+.duas .list li {
+  border-bottom: 1px solid var(--line);
+}
+.duas .list li button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 6px 40px;
+  width: 100%;
+  padding: 20px 0;
+  text-align: left;
+}
+.duas .list strong {
+  display: block;
+  font: 600 23px / 1.18 var(--d-serif);
+}
+.duas .list li button:hover strong {
+  color: var(--d-gold);
+}
+.duas .list .meaning {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.duas .list small {
+  display: block;
+  margin-top: 7px;
+  color: var(--d-ink-3);
+  font-size: 13.5px;
+}
+.duas .list small b {
+  color: var(--d-gold);
+  font-weight: 600;
+}
+/* Two lines at most, cut between words rather than inside one. */
+.duas .list .arabic {
+  max-height: 3.9em;
+  overflow: hidden;
+  text-align: right;
+  font: 400 27px / 1.95 var(--d-arabic);
+}
+.duas .list .arabic.quran {
+  max-height: 4.5em;
+  font: 400 25px / 2.25 var(--d-quran);
+}
+.duas .none {
+  max-width: 56ch;
+  padding: 34px 0;
+  color: var(--ink-2);
+}
+
+/* ---- The reader: one dua at a time ---- */
+.duas .reader {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  border: 0;
+  outline: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(
+      ellipse 90% 42% at 50% 108%,
+      color-mix(in srgb, var(--d-halo) 24%, transparent),
+      transparent 72%
+    ),
+    var(--bg);
+}
+.duas .reader[open] {
+  display: flex;
+  flex-direction: column;
+}
+.duas .round {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-2);
+}
+.duas .round:hover {
+  background: var(--gold-wash);
+  color: var(--d-gold);
+}
+.duas .reader-top {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  padding: 10px clamp(10px, 3vw, 32px);
+}
+.duas .reader-name {
+  text-align: center;
+  line-height: 1.3;
+}
+.duas .reader-name b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.duas .reader-name span {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.duas .progress {
+  flex: none;
+  height: 2px;
+  background: var(--line);
+}
+.duas .progress i {
+  display: block;
+  height: 100%;
+  background: var(--d-gold);
+  transform-origin: left;
+  transition: transform 0.35s;
+}
+.duas .options {
+  position: absolute;
+  z-index: 3;
+  top: calc(66px + env(safe-area-inset-top, 0px));
+  right: clamp(10px, 3vw, 32px);
+  width: min(330px, calc(100% - 20px));
+  padding: 10px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6);
+}
+.duas .options > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+}
+.duas .options > div + div {
+  border-top: 1px solid var(--line);
+}
+.duas .sizes {
+  display: flex;
+  gap: 6px;
+}
+.duas .sizes button {
+  width: 46px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  font: 600 18px / 1 var(--d-serif);
+}
+.duas .sizes button + button {
+  font-size: 27px;
+}
+.duas .sizes button:hover {
+  border-color: var(--d-gold);
+  color: var(--d-gold);
+}
+.duas .switch {
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--line-strong);
+}
+.duas .switch::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+.duas .switch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s;
+}
+.duas .switch[aria-checked="true"] {
+  background: var(--d-gold);
+}
+.duas .switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+.duas .track {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto hidden;
+  outline: 0;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+.duas .page {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.duas .dua {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  max-width: 880px;
+  margin: auto;
+  padding: clamp(18px, 3.6vh, 44px) clamp(20px, 5vw, 40px) 26px;
+  text-align: center;
+}
+.duas .dua h3 {
+  font: 500 clamp(25px, 3vw, 33px) / 1.14 var(--d-serif);
+  color: var(--d-gold);
+  text-wrap: balance;
+}
+.duas .when {
+  max-width: 60ch;
+  margin: 8px auto 0;
+  color: var(--ink-2);
+  font-size: 15.5px;
+  text-wrap: pretty;
+}
+.duas .dua .arabic {
+  margin: clamp(16px, 3.4vh, 36px) 0 clamp(12px, 2.4vh, 24px);
+  font-family: var(--d-arabic);
+  font-size: calc(var(--scale, 1) * var(--size, 36px));
+  line-height: 1.95;
+  text-wrap: pretty;
+}
+.duas .dua .arabic.quran {
+  font-family: var(--d-quran);
+  line-height: 2.2;
+}
+.duas .ayah {
+  color: var(--d-gold);
+  font-size: 0.86em;
+  white-space: nowrap;
+}
+.duas .word {
+  transition: color 0.22s;
+}
+.duas [data-playing] .word {
+  color: color-mix(in srgb, var(--ink) 62%, var(--bg));
+}
+.duas [data-playing] .word[data-state="said"] {
+  color: var(--ink);
+}
+.duas [data-playing] .word[data-state="lit"] {
+  color: var(--d-gold);
+  transition: none;
+}
+.duas .transliteration {
+  max-width: 44em;
+  margin: 0 auto 14px;
+  color: var(--ink-2);
+  font: italic 500 clamp(19px, 2vw, 22px) / 1.45 var(--d-serif);
+  text-wrap: pretty;
+}
+.duas .dua .meaning {
+  max-width: 62ch;
+  margin: 0 auto;
+  font-size: clamp(16.5px, 1.6vw, 18.5px);
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+.duas .source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 20px auto 0;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.duas .source b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.duas .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.duas .actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.duas .actions button:hover,
+.duas .actions button[aria-pressed="true"] {
+  border-color: var(--d-gold);
+  color: var(--d-gold);
+}
+.duas .actions svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.duas .actions .solid,
+.duas .actions button[aria-pressed="true"] path {
+  fill: currentColor;
+}
+.duas .closing {
+  align-items: center;
+}
+.duas .closing h3 {
+  font-size: clamp(34px, 5vw, 52px);
+  color: var(--ink);
+}
+.duas .closing .arabic {
+  margin-bottom: 6px;
+  color: var(--d-gold);
+}
+.duas .closing .go {
+  margin-top: 26px;
+}
+.duas .reader-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(22px, 7vw, 56px);
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.duas .turn {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+.duas .turn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+.duas .bead {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.duas .bead:active {
+  transform: scale(0.965);
+}
+.duas .bead svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.duas .bead circle {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 3;
+}
+.duas .bead .ring {
+  fill: none;
+  stroke: var(--d-gold);
+  stroke-width: 4;
+  transition: stroke-dashoffset 0.25s;
+}
+.duas .bead span {
+  position: relative;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.duas .bead small {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.duas .bead[data-once] span {
+  font-size: 15px;
+}
+.duas .bead[data-done] circle {
+  fill: var(--d-gold);
+}
+.duas .bead[data-done] :is(span, small) {
+  color: var(--on-gold);
+}
+
+/* ---- Narrower and shorter screens ---- */
+@media (max-width: 960px) {
+  .duas :is(.index, .paths) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 640px) {
+  /* The names at both ends stay on the page. */
+  .duas .moment[data-side="start"] span {
+    left: calc(50% - 26px);
+  }
+  .duas .moment[data-side="end"] span {
+    right: calc(50% - 26px);
+  }
+}
+@media (max-width: 639px) {
+  .duas .title {
+    font-size: clamp(31px, 9vw, 40px);
+  }
+  .duas form {
+    height: 54px;
+  }
+  .duas .popular {
+    justify-content: flex-start;
+    margin: 8px calc(var(--d-gutter) * -1) 0;
+    padding: 0 var(--d-gutter);
+  }
+  .duas .day {
+    height: clamp(372px, 56vh, 460px);
+    margin-top: -8px;
+  }
+  .duas .chosen {
+    bottom: 80px;
+  }
+  .duas .chosen p {
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+  /* Only the moments beside the chosen one are named, inside the arc where there is room. */
+  .duas .moment {
+    width: 44px;
+    margin-left: -22px;
+  }
+  .duas .moment:is(:not([data-near]), [data-end]) span {
+    display: none;
+  }
+  .duas .moment[data-low][data-half="first"] span {
+    left: calc(50% + 15px);
+    bottom: auto;
+  }
+  .duas .moment[data-low][data-half="second"] span {
+    right: calc(50% + 15px);
+    bottom: auto;
+  }
+  .duas .paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .duas .index {
+    gap: 26px 24px;
+  }
+  .duas .arches button {
+    width: 150px;
+    height: 226px;
+  }
+  .duas .arches b {
+    font-size: 29px;
+  }
+  .duas .list li button {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 16px 0;
+  }
+  .duas .list .arabic {
+    order: -1;
+    max-height: 1.95em;
+    font-size: 25px;
+  }
+  .duas .list .arabic.quran {
+    max-height: 2.25em;
+    font-size: 23px;
+  }
+  .duas .list-tools {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .duas .sources button {
+    padding: 0 12px;
+  }
+  .duas .list-tools .go {
+    padding: 0 18px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 460px) {
+  .duas .index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A phone held sideways: the counter moves beside the dua. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .duas .reader-bottom {
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 8px 8px;
+  }
+  .duas .bead {
+    width: 70px;
+    height: 70px;
+  }
+  .duas .dua {
+    padding-right: 110px;
+  }
+  .duas .day {
+    height: 400px;
+  }
+  .duas .chosen {
+    bottom: 70px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duas *,
+  .duas *::before,
+  .duas *::after {
+    transition: none !important;
+  }
+}

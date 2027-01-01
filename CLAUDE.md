@@ -31,7 +31,7 @@ tools/quran-data     generates apps/web/public/data/* and dev audio
 tools/mushaf         page layout and word timings of the mushaf (Python, run by hand)
 tools/loadtest       Go WebSocket load generator
 tools/media          production audio ingest (plan 08, needs credentials)
-data/sources         downloaded upstream data (Tanzil, Natural Earth), committed as-is
+data/sources         downloaded upstream data (Tanzil, Natural Earth), committed as-is; the curated list of duas
 ```
 
 ## Commands

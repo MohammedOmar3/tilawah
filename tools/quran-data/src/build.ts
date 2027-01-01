@@ -2,6 +2,7 @@ import { SurahText, Surahs } from "@tilawah/contracts";
 import { readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { buildDuas } from "./lib/duas";
 import { TEXT_SOURCE, buildManifest } from "./lib/manifest";
 import { parseSurahMetadata } from "./lib/metadata";
 import { parseTanzilText } from "./lib/text";
@@ -71,6 +72,11 @@ async function main(): Promise<void> {
     await writeFile(path.join(dir, "manifest.json"), JSON.stringify(buildManifest(files, `tanzil-${t.id}`), null, 2) + "\n");
     console.log(`wrote translations/${t.id}: ${docs.length} files`);
   }
+
+  // One dua per line, so that a change to one is a change to one line.
+  const duas = buildDuas(JSON.parse(readFileSync(path.join(sourcesDir, "duas/duas.json"), "utf8")), text, surahs);
+  await writeFile(path.join(webDataDir, "duas.json"), `[\n${duas.map((d) => JSON.stringify(d)).join(",\n")}\n]\n`);
+  console.log(`wrote duas.json: ${duas.length} duas`);
 
   console.log(`wrote surahs.json, ${Object.keys(written).length} text files and manifest.json (${total} ayahs)`);
 }

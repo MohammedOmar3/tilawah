@@ -11,6 +11,16 @@ export function mushafHash(hash: string): { page: number | null } | null {
   return { page: page >= 1 && page <= 604 ? page : null };
 }
 
+/**
+ * The place in the duas: "#duas" is the front page, "#duas/morning" a list, and "#dua/kursi" one dua, open to be read.
+ */
+export function duasHash(hash: string): { set: string | null; dua: string | null } | null {
+  if (hash === "#duas") return { set: null, dua: null };
+  const m = /^#(duas?)\/([a-z0-9-]+)$/.exec(hash);
+  if (!m) return null;
+  return m[1] === "dua" ? { set: null, dua: m[2]! } : { set: m[2]!, dua: null };
+}
+
 const listeners = new Set<() => void>();
 
 function subscribe(onChange: () => void): () => void {

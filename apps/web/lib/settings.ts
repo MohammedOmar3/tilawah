@@ -29,6 +29,16 @@ export interface MushafSettings {
   watch: string[];
 }
 
+/** What the duas remember on this device. */
+export interface DuaSettings {
+  /** Saved duas, the newest first. */
+  saved: string[];
+  transliteration: boolean;
+  meaning: boolean;
+  /** Multiplies the size of the Arabic. */
+  scale: number;
+}
+
 export interface Settings {
   theme: ThemeMode;
   /** Multiplies the ayah and translation size. */
@@ -42,6 +52,7 @@ export interface Settings {
   /** The "swipe to change reciter" hint has been shown. */
   swipeHintSeen: boolean;
   mushaf: MushafSettings;
+  duas: DuaSettings;
 }
 
 export const defaultMushaf: MushafSettings = {
@@ -55,6 +66,10 @@ export const defaultMushaf: MushafSettings = {
   watch: [],
 };
 
+export const defaultDuas: DuaSettings = { saved: [], transliteration: true, meaning: true, scale: 1 };
+export const DUA_SCALE_MIN = 0.7;
+export const DUA_SCALE_MAX = 1.6;
+
 export const defaultSettings: Settings = {
   theme: "auto",
   textScale: 1,
@@ -63,6 +78,7 @@ export const defaultSettings: Settings = {
   station: "",
   swipeHintSeen: false,
   mushaf: defaultMushaf,
+  duas: defaultDuas,
 };
 
 const StoredMushaf = z.object({
@@ -74,6 +90,13 @@ const StoredMushaf = z.object({
   oneByOne: z.boolean().catch(defaultMushaf.oneByOne),
   learned: z.array(z.string().regex(/^\d+:\d+$/)).catch([]),
   watch: z.array(z.string().regex(/^\d+:\d+:\d+$/)).catch([]),
+});
+
+const StoredDuas = z.object({
+  saved: z.array(z.string().max(64)).catch([]),
+  transliteration: z.boolean().catch(defaultDuas.transliteration),
+  meaning: z.boolean().catch(defaultDuas.meaning),
+  scale: z.number().min(DUA_SCALE_MIN).max(DUA_SCALE_MAX).catch(defaultDuas.scale),
 });
 
 // Each field falls back on its own, so one bad value never resets the rest.
@@ -89,6 +112,10 @@ const Stored = z.object({
     .unknown()
     .optional()
     .transform((m) => StoredMushaf.parse(typeof m === "object" && m !== null && !Array.isArray(m) ? m : {})),
+  duas: z
+    .unknown()
+    .optional()
+    .transform((d) => StoredDuas.parse(typeof d === "object" && d !== null && !Array.isArray(d) ? d : {})),
 });
 
 export function clampTextScale(scale: number): number {
@@ -151,6 +178,7 @@ function pick(s: Settings): Settings {
     station: s.station,
     swipeHintSeen: s.swipeHintSeen,
     mushaf: s.mushaf,
+    duas: s.duas,
   };
 }
 

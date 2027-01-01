@@ -17,7 +17,7 @@ import { loadProgramme, loadStations, loadSurahs, loadSurahText, loadTranslation
 import { createPresencePoller, usePresenceStore } from "@/lib/data/presence";
 import { riwayahName } from "@/lib/format";
 import { joinFrame, listeningFrame } from "@/lib/layout";
-import { type MushafSettings, browserStorage, useSettingsStore } from "@/lib/settings";
+import { type DuaSettings, type MushafSettings, browserStorage, useSettingsStore } from "@/lib/settings";
 import { useListeningStore } from "@/lib/sync";
 import { linkedStation, neighbour, pickStation, stationSearch } from "@/lib/stations";
 import { FADE_OUT_MS, useListening } from "@/lib/use-listening";
@@ -26,7 +26,7 @@ import { swipeStep, useSwipe } from "@/lib/use-swipe";
 import { combinedRecited } from "@/lib/totals";
 import { useNowPlaying } from "@/lib/use-now-playing";
 import { useTheme } from "@/lib/use-theme";
-import { mushafHash, setHash, useHash } from "@/lib/use-hash";
+import { duasHash, mushafHash, setHash, useHash } from "@/lib/use-hash";
 import AyahAnnouncer from "./AyahAnnouncer";
 import CountsBar from "./CountsBar";
 import Dock from "./Dock";
@@ -42,6 +42,8 @@ import { exposeForTests } from "./test-hooks";
 
 /** The mushaf loads when it is first opened. */
 const MushafView = dynamic(() => import("./mushaf/MushafView"), { ssr: false });
+/** So do the duas. */
+const DuasView = dynamic(() => import("./duas/DuasView"), { ssr: false });
 // Closed until a button opens them, so they load after the page itself.
 const AboutSheet = dynamic(() => import("./AboutSheet"), { ssr: false });
 const MoreSheet = dynamic(() => import("./MoreSheet"), { ssr: false });
@@ -82,13 +84,17 @@ export default function Home() {
   const [anon, setAnon] = useState(storedAnon);
 
   // The address says which section is open, so the back button and shared links work.
-  const place = mushafHash(useHash());
-  const inQuran = place !== null;
+  const hash = useHash();
+  const mushafPlace = mushafHash(hash);
+  const duasPlace = duasHash(hash);
+  const section: Section = mushafPlace ? "quran" : duasPlace ? "duas" : "live";
+  const inQuran = section === "quran";
+  const onLive = section === "live";
   const [quranFocus, setQuranFocus] = useState(false);
-  const goTo = (section: Section) => {
-    if (section === "more") setSheet("more");
-    else if (section === "quran" && !inQuran) setHash("#quran", true);
-    else if (section === "live" && inQuran) setHash("", true);
+  const goTo = (to: Section) => {
+    if (to === "more") setSheet("more");
+    else if (to === "duas") setHash("#duas", true); // from a list, back to the front page
+    else if (to !== section) setHash(to === "quran" ? "#quran" : "", true);
   };
   const showPage = useCallback((page: number) => setHash(`#page-${page}`), []);
 
@@ -99,6 +105,7 @@ export default function Home() {
   const settingsLoaded = useSettingsStore((s) => s.loaded);
   const savedStation = useSettingsStore((s) => s.station);
   const mushaf = useSettingsStore((s) => s.mushaf);
+  const duas = useSettingsStore((s) => s.duas);
   const swipeHintSeen = useSettingsStore((s) => s.swipeHintSeen);
   const updateSettings = useSettingsStore((s) => s.update);
   const save = useCallback(
@@ -107,6 +114,10 @@ export default function Home() {
   );
   const saveMushaf = useCallback(
     (patch: Partial<MushafSettings>) => save({ mushaf: { ...useSettingsStore.getState().mushaf, ...patch } }),
+    [save],
+  );
+  const saveDuas = useCallback(
+    (patch: Partial<DuaSettings>) => save({ duas: { ...useSettingsStore.getState().duas, ...patch } }),
     [save],
   );
 
@@ -300,7 +311,7 @@ export default function Home() {
   // Sideways swipes on the reading block and the dock move between stations.
   const step = (dir: 1 | -1) => (stationId ? neighbour(ids, stationId, dir) : null);
   const swipe = {
-    enabled: inSession && many && !switchTo && !inQuran,
+    enabled: inSession && many && !switchTo && onLive,
     onMove: (dx: number) => setDragX(step(dx < 0 ? 1 : -1) ? dx : dx * 0.25), // resist at the ends
     onEnd: (dx: number) => {
       setDragX(0);
@@ -319,7 +330,7 @@ export default function Home() {
   const onArrow = useRef<(e: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     onArrow.current = (e) => {
-      if (!inSession || !many || inQuran || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (!inSession || !many || !onLive || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
       if (sheet || (e.target as Element | null)?.closest?.("input, textarea, select, dialog, [role=region]")) return;
       const to = step(e.key === "ArrowRight" ? 1 : -1);
       if (to) switchStation(to);
@@ -332,7 +343,7 @@ export default function Home() {
   }, []);
 
   // The first time someone listens with more than one station, say that swiping switches.
-  const hint = inSession && !inQuran && many && settingsLoaded && !swipeHintSeen;
+  const hint = inSession && onLive && many && settingsLoaded && !swipeHintSeen;
   useEffect(() => {
     if (!hint) return;
     const t = setTimeout(() => save({ swipeHintSeen: true }), HINT_MS);
@@ -369,7 +380,7 @@ export default function Home() {
   const joinRef = useRef<HTMLElement>(null);
   const [frame, setFrame] = useState<GlobeFrame | null>(null);
   useEffect(() => {
-    if (inQuran) return; // the globe rests where it is
+    if (!onLive) return; // the globe rests where it is
     const compute = () => {
       const v = { width: window.innerWidth, height: window.innerHeight };
       const next = inSession
@@ -389,20 +400,18 @@ export default function Home() {
       observer.disconnect();
       window.removeEventListener("resize", compute);
     };
-  }, [inSession, inQuran]);
-
-  const section: Section = inQuran ? "quran" : "live";
+  }, [inSession, onLive]);
 
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none bg-bg text-[15px] leading-normal text-ink">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: "var(--glow)" }} />
       <div className="absolute inset-0" data-testid="globe-backdrop">
-        {presence && <LazyGlobe presence={presence} pulseIntervalMs={getConfig().presencePollMs} frame={frame} resting={inQuran} />}
+        {presence && <LazyGlobe presence={presence} pulseIntervalMs={getConfig().presencePollMs} frame={frame} resting={!onLive} />}
       </div>
 
       <TopBar
         presence={
-          inQuran ? null : (
+          !onLive ? null : (
             <CountsBar listeners={presence?.listeners ?? null} countries={presence?.countries ?? null} stale={stale} />
           )
         }
@@ -414,7 +423,7 @@ export default function Home() {
         onOpenSettings={() => setSheet("settings")}
       />
 
-      {inQuran ? (
+      {mushafPlace ? (
         surahs && stations && settingsLoaded ? (
           <MushafView
             surahs={surahs}
@@ -424,7 +433,7 @@ export default function Home() {
             settings={mushaf}
             onSettings={saveMushaf}
             dark={dark}
-            linkedPage={place.page}
+            linkedPage={mushafPlace.page}
             onPage={showPage}
             onFocus={setQuranFocus}
             onPlay={() => {
@@ -439,6 +448,22 @@ export default function Home() {
               {loadError}
             </p>
           )
+        )
+      ) : duasPlace ? (
+        settingsLoaded && (
+          <DuasView
+            place={duasPlace}
+            stations={stations?.stations ?? []}
+            programmes={programmes}
+            reciterId={mushaf.reciter}
+            defaultStation={stations?.default ?? ""}
+            settings={duas}
+            onSettings={saveDuas}
+            dark={dark}
+            onPlay={() => {
+              if (inSession) listening.leave();
+            }}
+          />
         )
       ) : inSession ? (
         <>
@@ -514,7 +539,7 @@ export default function Home() {
         />
       )}
 
-      {(inQuran ? !quranFocus : !inSession) && <SectionTabs current={section} onGo={goTo} />}
+      {(inQuran ? !quranFocus : section === "duas" || !inSession) && <SectionTabs current={section} onGo={goTo} />}
 
       <MoreSheet open={sheet === "more"} onClose={() => setSheet(null)} />
       <SettingsSheet
